@@ -5,5 +5,5 @@ KW.Charaktere.anmelden({
   frisur: 'iro',
   extras: { oberkoerperfrei: true, kurzeHose: true, bier: true },
   tempo: 17,
-  vorlieben: { feuer: 3, paletten: 2, auto: 1 },
+  vorlieben: { feuer: 3, holz: 2, auto: 1 },
 });

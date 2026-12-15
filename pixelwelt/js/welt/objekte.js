@@ -1,5 +1,5 @@
 // Alle festen Dinge der Welt: Autos, Anhänger, Wohnwagen, Zelte, Bäume,
-// Paletten, Lagerfeuer, Stühle. Jedes Ding wird einmal als Pixel-Sprite
+// Holzstapel, Klo-Stehzelt, Lagerfeuer, Stühle. Jedes Ding wird einmal als Pixel-Sprite
 // gemalt und dann nur noch gezeichnet.
 (function () {
   'use strict';
@@ -226,20 +226,61 @@
     return { bild: c, ax: Math.round(cx), ay: H - 1 };
   }
 
-  // ================= Paletten =================
-  function malPaletten(n) {
-    const top = 5;
-    const c = KW.paint(13, top + 3 * n, (x, y) => {
-      if (y < top) {
-        if (y % 2 === 0) return x === 0 || x === 12 ? '#a57a45' : (KW.hash2(x, y, 20) < 0.2 ? '#b98c54' : '#cfa064');
-        return '#6e4c2a';
+  // ================= Holzstapel =================
+  // Gestapelte Scheite: Stirnseiten vorne, Rinde nach hinten extrudiert.
+  function malHolzstapel() {
+    const reihen = [[2, 6, 10], [4, 8], [6]]; // Mittelpunkte x pro Reihe, unten nach oben
+    const kreise = [];
+    reihen.forEach((xs, r) => xs.forEach((x) => kreise.push({ x, y: 11 - r * 3.6 - 2 })));
+    const innen = (x, y) => kreise.some((k) => (x - k.x) ** 2 + (y - k.y) ** 2 <= 4.2);
+    const naechster = (x, y) => kreise.reduce((a, k) => ((x - k.x) ** 2 + (y - k.y) ** 2 < (x - a.x) ** 2 + (y - a.y) ** 2 ? k : a));
+    return extrudieren(13, 12, innen, 7, 1, -0.5,
+      (x, y) => {
+        const k = naechster(x, y);
+        const d = (x - k.x) ** 2 + (y - k.y) ** 2;
+        if (d <= 0.6) return '#b07a40';
+        if (d <= 2.2) return '#e3b273';
+        return '#c8955a';
+      },
+      (qx, qy, s) => (s % 3 === 0 ? '#4e3019' : KW.hash2(qx, qy + s, 40) < 0.5 ? '#6b4423' : '#7a5030'));
+  }
+
+  // ================= Klo-Stehzelt =================
+  function malKlozelt() {
+    const fw = 9, fh = 16, farbe = '#3f86c4';
+    const innen = (x, y) => {
+      if (x < 0 || x >= fw || y < 0 || y >= fh) return false;
+      const ein = y < 3 ? 2 - y : 0; // oben etwas schmaler
+      return x >= ein && x < fw - ein;
+    };
+    return extrudieren(fw, fh, innen, 4, 1, -0.5,
+      (x, y) => {
+        if (y >= 4 && y <= 14 && Math.abs(x - 4 - (y - 9) * 0) <= 2 && (y === 4 || Math.abs(x - 4) === 2)) return '#25557f'; // Reißverschluss-Tür
+        if (y === fh - 1) return KW.shade(farbe, 0.7);
+        return x < 3 ? KW.shade(farbe, 1.1) : farbe;
+      },
+      () => KW.shade(farbe, 0.72));
+  }
+
+  // Kleines Schild mit Aufschrift "KLO"
+  function malKloSchild() {
+    const SCHRIFT = {
+      K: ['X.X', 'X.X', 'XX.', 'X.X', 'X.X'],
+      L: ['X..', 'X..', 'X..', 'X..', 'XXX'],
+      O: ['XXX', 'X.X', 'X.X', 'X.X', 'XXX'],
+    };
+    const S = 11, W = 15, H = S + 7; // Schnüre (hängen am Ast), dann Schild 15x7
+    return KW.paint(W, H, (x, y) => {
+      if (y < S) return (x === 2 || x === W - 3) ? '#5a4a3a' : null;
+      const sy = y - S;
+      if (sy === 0 || sy === 6 || x === 0 || x === W - 1) return '#7a5030';
+      const tx = x - 2, ty = sy - 1;
+      if (ty >= 0 && ty < 5 && tx >= 0 && tx < 11 && tx % 4 !== 3) {
+        const ch = 'KLO'[Math.floor(tx / 4)];
+        if (SCHRIFT[ch][ty][tx % 4] === 'X') return '#1d1d1d';
       }
-      const r = (y - top) % 3;
-      if (r === 0) return '#b78a52';
-      if (r === 1) return x <= 1 || (x >= 5 && x <= 7) || x >= 11 ? '#9c7243' : '#3b2a18';
-      return '#a47a48';
+      return '#f4efe2';
     });
-    return KW.kontur(c, 0.7);
   }
 
   // ================= Stühle =================
@@ -374,20 +415,32 @@
       welt.wohnwagen = { x: wx + 27, y: wy + 4 };
     }
 
-    // --- Holzlager mit Paletten (braunes Viereck) ---
-    const paletten = [
-      { x: 180, y: 188, n: 1 },
-      { x: 193, y: 184, n: 4 },
-      { x: 206, y: 186, n: 2 },
-      { x: 186, y: 194, n: 1 },
-    ];
-    for (const p of paletten) {
-      const b = malPaletten(p.n);
-      E.push(bildEntity(b, p.x, p.y, 0, b.height - 1));
-      hindernis(p.x, p.y - 5, p.x + 13, p.y + 1);
+    // --- Holzstapel links neben dem großen Baum (braunes Viereck) ---
+    {
+      const h = malHolzstapel();
+      const hx = 207, hy = 177;
+      E.push(bildEntity(h.bild, hx, hy, h.ax, h.ay));
+      hindernis(hx - h.ax, hy - 6, hx - h.ax + h.bild.width, hy + 1);
+      welt.schatten.push({ x: hx + 3, y: hy, rx: 9, ry: 2.5 });
+      welt.holz = { x: hx, y: hy + 9 };
     }
-    welt.trampel.push({ x: 199, y: 188, rx: 22, ry: 10 });
-    welt.paletten = { x: 199, y: 200 };
+
+    // --- Klo-Stehzelt rechts unter dem Baum, mit Schild ---
+    {
+      const k = malKlozelt();
+      const schild = malKloSchild();
+      const kx = 238, ky = 187;
+      E.push({
+        z: ky,
+        malen(ctx) {
+          ctx.drawImage(k.bild, kx - k.ax, ky - k.ay);
+          ctx.drawImage(schild, kx - 5, ky - k.ay - schild.height + 1);
+        },
+      });
+      hindernis(kx - k.ax, ky - 5, kx - k.ax + k.bild.width, ky + 1);
+      welt.schatten.push({ x: kx + 2, y: ky, rx: 7, ry: 2 });
+      welt.klo = { x: kx, y: ky + 8 };
+    }
 
     // --- Lagerfeuer (oranger Punkt) + Stühle ---
     const fx = 193, fy = 218;

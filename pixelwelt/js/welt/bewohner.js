@@ -6,7 +6,7 @@
   const KW = window.KW;
   const G = KW.Gelaende;
 
-  const STANDARD_VORLIEBEN = { stuhl: 2, feuer: 2, zelt: 1, auto: 1, ufer: 1, baum: 1, paletten: 1, wohnwagen: 1, wiese: 2 };
+  const STANDARD_VORLIEBEN = { stuhl: 2, feuer: 2, zelt: 1, auto: 1, ufer: 1, baum: 1, holz: 1, klo: 1, wohnwagen: 1, wiese: 2 };
   const GEHEN = ['gehen1', 'stehen', 'gehen2', 'stehen'];
 
   function gewichtetWaehlen(gewichte) {
@@ -54,8 +54,11 @@
         case 'baum':
           z = { x: welt.baum.x + j(16), y: welt.baum.y + 6 + j(3), dauer: KW.rand(5, 12) };
           break;
-        case 'paletten':
-          z = { x: welt.paletten.x + j(8), y: welt.paletten.y + j(1), dauer: KW.rand(3, 8), blickZu: { x: welt.paletten.x, y: welt.paletten.y - 15 } };
+        case 'holz':
+          z = { x: welt.holz.x + j(6), y: welt.holz.y + j(1), dauer: KW.rand(3, 8), blickZu: { x: welt.holz.x, y: welt.holz.y - 15 } };
+          break;
+        case 'klo':
+          z = { x: welt.klo.x + j(2), y: welt.klo.y, dauer: KW.rand(2, 5), blickZu: { x: welt.klo.x, y: welt.klo.y - 15 } };
           break;
         case 'wohnwagen':
           z = { x: welt.wohnwagen.x + j(3), y: welt.wohnwagen.y, dauer: KW.rand(3, 8), blickZu: { x: welt.wohnwagen.x, y: welt.wohnwagen.y - 10 } };

@@ -20,7 +20,7 @@ sitzt) steckt für alle gleich in `js/welt/bewohner.js`.
 | `extras.kappe` | Farbe der Kappe, oder weglassen |
 | `extras.sonnenbrille`, `bart`, `raucht`, `bier`, `oberkoerperfrei`, `kurzeHose` | `true` / weglassen |
 | `tempo` | Pixel pro Sekunde beim Gehen (10 = gemütlich, 20 = flott) |
-| `vorlieben` | Wie gern jemand wohin geht: `stuhl`, `feuer`, `zelt`, `auto`, `ufer`, `baum`, `paletten`, `wohnwagen`, `wiese` |
+| `vorlieben` | Wie gern jemand wohin geht: `stuhl`, `feuer`, `zelt`, `auto`, `ufer`, `baum`, `holz`, `klo`, `wohnwagen`, `wiese` |
 
 ## Komplett eigenes Aussehen
 

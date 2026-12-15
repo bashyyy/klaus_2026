@@ -5,5 +5,5 @@ KW.Charaktere.anmelden({
   frisur: 'locken',
   extras: { raucht: true, kurzeHose: true },
   tempo: 16,
-  vorlieben: { paletten: 2, baum: 2, feuer: 2, zelt: 2 },
+  vorlieben: { holz: 2, baum: 2, feuer: 2, zelt: 2 },
 });
