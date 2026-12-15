@@ -1,0 +1,219 @@
+// Verhalten der Leute: Ziel aussuchen, hinlaufen, dort eine Weile bleiben
+// (sitzen, am Feuer stehen, am Ufer schauen ...). Für alle Charaktere gleich;
+// das Aussehen kommt aus den Dateien in js/charaktere/.
+(function () {
+  'use strict';
+  const KW = window.KW;
+  const G = KW.Gelaende;
+
+  const STANDARD_VORLIEBEN = { stuhl: 2, feuer: 2, zelt: 1, auto: 1, ufer: 1, baum: 1, holz: 1, klo: 1, wohnwagen: 1, wiese: 2 };
+  const GEHEN = ['gehen1', 'stehen', 'gehen2', 'stehen'];
+
+  function gewichtetWaehlen(gewichte) {
+    let summe = 0;
+    for (const k in gewichte) summe += gewichte[k];
+    let r = Math.random() * summe;
+    for (const k in gewichte) { r -= gewichte[k]; if (r <= 0) return k; }
+    return 'wiese';
+  }
+
+  // Zielorte in der Welt
+  KW.zielFinden = function (welt, art) {
+    const frei = (p) => p && welt.wege.frei(p.x, p.y);
+    const j = (n) => KW.rand(-n, n);
+    let z = null;
+    for (let versuch = 0; versuch < 12 && !frei(z); versuch++) {
+      switch (art) {
+        case 'stuhl': {
+          const freie = welt.stuehle.filter((s) => !s.belegt);
+          if (!freie.length) { art = 'feuer'; continue; }
+          const s = KW.pick(freie);
+          return { x: s.x, y: s.y, dauer: KW.rand(10, 28), stuhl: s };
+        }
+        case 'feuer': {
+          const a = Math.random() * Math.PI * 2;
+          z = { x: welt.feuer.x + Math.cos(a) * 27, y: welt.feuer.y + Math.sin(a) * 17, dauer: KW.rand(4, 10), blickZu: welt.feuer };
+          break;
+        }
+        case 'zelt': {
+          const t = KW.pick(welt.zelte);
+          z = { x: t.x + j(4), y: t.y + 9, dauer: KW.rand(3, 8), blickZu: { x: t.x, y: t.y - 10 } };
+          break;
+        }
+        case 'auto': {
+          const a = KW.pick(welt.autos);
+          z = { x: a.x + j(8), y: a.y + 5, dauer: KW.rand(3, 7), blickZu: { x: a.x, y: a.y - 10 } };
+          break;
+        }
+        case 'ufer': {
+          const y = KW.rand(100, 175);
+          const x = G.uferL(y) - 7;
+          z = { x, y, dauer: KW.rand(6, 15), blickZu: { x: x + 30, y: y + 5 } };
+          break;
+        }
+        case 'baum':
+          z = { x: welt.baum.x + j(16), y: welt.baum.y + 6 + j(3), dauer: KW.rand(5, 12) };
+          break;
+        case 'holz':
+          z = { x: welt.holz.x + j(6), y: welt.holz.y + j(1), dauer: KW.rand(3, 8), blickZu: { x: welt.holz.x, y: welt.holz.y - 15 } };
+          break;
+        case 'klo':
+          z = { x: welt.klo.x + j(2), y: welt.klo.y, dauer: KW.rand(2, 5), blickZu: { x: welt.klo.x, y: welt.klo.y - 15 } };
+          break;
+        case 'wohnwagen':
+          z = { x: welt.wohnwagen.x + j(3), y: welt.wohnwagen.y, dauer: KW.rand(3, 8), blickZu: { x: welt.wohnwagen.x, y: welt.wohnwagen.y - 10 } };
+          break;
+        default:
+          z = Object.assign(KW.zufallsPunkt(welt), { dauer: KW.rand(2, 6) });
+      }
+    }
+    return frei(z) ? z : Object.assign(KW.zufallsPunkt(welt), { dauer: 2 });
+  };
+
+  KW.zufallsPunkt = function (welt) {
+    for (let i = 0; i < 300; i++) {
+      const s = KW.SICHT;
+      const x = KW.rand(s.x + 70, s.x + s.w - 60), y = KW.rand(s.y + 20, s.y + s.h - 6);
+      if (welt.wege.frei(x, y)) return { x, y };
+    }
+    return { x: 170, y: 140 };
+  };
+
+  class Bewohner {
+    constructor(def, welt) {
+      this.def = def;
+      this.ex = def.extras || {};
+      this.welt = welt;
+      this.bilder = KW.Bauplan.bauen(def);
+      this.tempo = def.tempo || 15;
+      this.vorlieben = Object.assign({}, STANDARD_VORLIEBEN, def.vorlieben);
+      const p = KW.zufallsPunkt(welt);
+      this.x = p.x; this.y = p.y; this.z = p.y;
+      this.zustand = 'warten';
+      this.timer = KW.rand(0.2, 3);
+      this.ansicht = 'vorne';
+      this.blick = 'C';
+      this.anim = Math.random();
+      this.blickTimer = KW.rand(1, 4);
+      this.rauchTimer = Math.random();
+      this.zugTimer = KW.rand(2, 8);
+      this.zug = 0;
+      this.sitz = null;
+    }
+
+    schauen(ziel) {
+      const dx = ziel.x - this.x, dy = ziel.y - this.y;
+      if (dy < -Math.abs(dx) * 0.7) { this.ansicht = 'hinten'; return; }
+      this.ansicht = 'vorne';
+      this.blick = dx > 4 ? 'R' : dx < -4 ? 'L' : 'C';
+    }
+
+    neuesZiel() {
+      const art = gewichtetWaehlen(this.vorlieben);
+      const ziel = KW.zielFinden(this.welt, art);
+      const pfad = this.welt.wege.suche(this.x, this.y, ziel.x, ziel.y);
+      if (!pfad || !pfad.length) { this.timer = 1; return; }
+      if (ziel.stuhl) ziel.stuhl.belegt = this;
+      this.ziel = ziel;
+      this.pfad = pfad;
+      this.zustand = 'gehen';
+    }
+
+    ankommen() {
+      const z = this.ziel;
+      this.zustand = 'warten';
+      this.timer = z.dauer;
+      if (z.stuhl) {
+        this.sitz = z.stuhl;
+        this.x = z.stuhl.x; this.y = z.stuhl.y;
+        this.ansicht = z.stuhl.richtung === 'hoch' ? 'hinten' : 'vorne';
+        this.blick = 'C';
+      } else if (z.blickZu) {
+        this.schauen(z.blickZu);
+      } else {
+        this.ansicht = 'vorne';
+      }
+    }
+
+    update(dt) {
+      this.anim += dt;
+      if (this.zustand === 'gehen') {
+        let rest = this.tempo * dt;
+        while (rest > 0 && this.pfad.length) {
+          const p = this.pfad[0];
+          const dx = p.x - this.x, dy = p.y - this.y, d = Math.hypot(dx, dy);
+          if (d <= rest) { this.x = p.x; this.y = p.y; rest -= d; this.pfad.shift(); continue; }
+          this.x += (dx / d) * rest; this.y += (dy / d) * rest;
+          if (dy < -Math.abs(dx) * 0.6) this.ansicht = 'hinten';
+          else { this.ansicht = 'vorne'; this.blick = dx > d * 0.4 ? 'R' : dx < -d * 0.4 ? 'L' : 'C'; }
+          rest = 0;
+        }
+        if (!this.pfad.length) this.ankommen();
+      } else {
+        this.timer -= dt;
+        this.blickTimer -= dt;
+        if (this.blickTimer <= 0 && this.ansicht === 'vorne' && !this.sitz) {
+          this.blickTimer = KW.rand(1.5, 4);
+          this.blick = KW.pick(['C', 'C', 'L', 'R']);
+        }
+        if (this.timer <= 0) {
+          if (this.sitz) { this.sitz.belegt = null; this.sitz = null; }
+          this.neuesZiel();
+        }
+      }
+      this.z = this.sitz ? this.sitz.y + 0.5 : this.y;
+      if (this.ex.raucht) this.rauchen(dt);
+    }
+
+    oben() { return Math.round(this.sitz ? this.sitz.y - 17 : this.y - 16); }
+
+    rauchen(dt) {
+      const px = Math.round(this.x), top = this.oben();
+      const gx = this.ansicht === 'vorne' ? px + 2 : px + 1, gy = top + 4;
+      this.rauchTimer -= dt;
+      if (this.rauchTimer <= 0) {
+        this.rauchTimer = KW.rand(0.3, 0.7);
+        KW.partikelNeu({ x: gx, y: gy, vx: KW.rand(1, 4), vy: KW.rand(-9, -6), leben: KW.rand(1.2, 2.2), farbe: '#e8e8e8', alpha: 0.7 });
+      }
+      this.zugTimer -= dt;
+      if (this.zugTimer <= 0) { this.zug = 1.3; this.zugTimer = KW.rand(5, 11); }
+      if (this.zug > 0) {
+        this.zug -= dt;
+        if (this.zug <= 0) {
+          for (let i = 0; i < 5; i++) {
+            KW.partikelNeu({ x: px + KW.rand(-1, 2), y: top + 5, vx: KW.rand(-3, 6), vy: KW.rand(-8, -3), leben: KW.rand(1.2, 2.4), farbe: '#f2f2f2', alpha: 0.6, wachsen: 1 });
+          }
+        }
+      }
+    }
+
+    bild() {
+      const pose = this.sitz ? 'sitzen' : this.zustand === 'gehen' ? GEHEN[Math.floor(this.anim * 8) % 4] : 'stehen';
+      return this.ansicht === 'hinten' ? this.bilder.hinten[pose] : this.bilder.vorne[this.blick][pose];
+    }
+
+    malen(ctx) {
+      const px = Math.round(this.x), top = this.oben();
+      if (!this.sitz) {
+        ctx.fillStyle = 'rgba(20,40,10,0.25)';
+        ctx.fillRect(px - 3, Math.round(this.y) - 1, 7, 2);
+      }
+      ctx.drawImage(this.bild(), px - 4, top);
+      if (this.ansicht === 'vorne') {
+        if (this.ex.raucht) {
+          ctx.fillStyle = '#f2f2f2'; ctx.fillRect(px + 1, top + 5, 1, 1);
+          ctx.fillStyle = this.zug > 0.4 ? '#ffd23a' : '#ff5a1a'; ctx.fillRect(px + 2, top + 5, 1, 1);
+        }
+        if (this.ex.bier) {
+          ctx.fillStyle = '#2e5e2a'; ctx.fillRect(px + 4, top + 8, 1, 1);
+          ctx.fillStyle = '#4a9a3f'; ctx.fillRect(px + 4, top + 9, 1, 3);
+        }
+      } else if (this.ex.bier) {
+        ctx.fillStyle = '#2e5e2a'; ctx.fillRect(px - 5, top + 8, 1, 1);
+        ctx.fillStyle = '#4a9a3f'; ctx.fillRect(px - 5, top + 9, 1, 3);
+      }
+    }
+  }
+
+  KW.Bewohner = Bewohner;
+})();
