@@ -1,0 +1,100 @@
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #0d1b2a;
+  color: #f4efe1;
+  font-family: "Courier New", ui-monospace, monospace;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  overscroll-behavior: none;
+}
+
+.raetsel {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: max(1.25rem, env(safe-area-inset-top)) 1rem max(1.25rem, env(safe-area-inset-bottom));
+  background:
+    radial-gradient(circle at 20% 10%, rgba(255,255,255,.08) 0 1px, transparent 2px) 0 0 / 37px 41px,
+    radial-gradient(circle at 70% 60%, rgba(255,255,255,.06) 0 1px, transparent 2px) 0 0 / 53px 47px,
+    linear-gradient(#0d1b2a, #1b2f45);
+}
+
+header { text-align: center; }
+
+h1 {
+  margin: .25rem 0;
+  font-size: 1.6rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #ffd166;
+  text-shadow: 3px 3px 0 #7a2e1d;
+}
+
+.hinweis { margin: .25rem 0 0; font-size: .95rem; opacity: .85; }
+
+.feld {
+  flex: 1;
+  width: 100%;
+  max-width: 32rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#raetsel-svg {
+  width: 100%;
+  max-height: 70vh;
+  touch-action: none;
+  cursor: pointer;
+}
+
+/* Punkte */
+.punkt-ring { fill: rgba(255, 209, 102, .12); stroke: #ffd166; stroke-width: 5; transition: fill .15s, stroke .15s; }
+.punkt-kern { fill: #ffd166; transition: fill .15s, r .15s; }
+.punkt.aktiv .punkt-ring { fill: rgba(255, 209, 102, .35); }
+.punkt.aktiv .punkt-kern { fill: #fff3c4; }
+
+/* Linien */
+.linie { stroke: #ffd166; stroke-width: 9; stroke-linecap: round; fill: none; opacity: .9; }
+.linie.zieh { opacity: .5; stroke-dasharray: 2 16; }
+
+/* Fehlversuch */
+.fehler .punkt-ring { stroke: #e63946; fill: rgba(230, 57, 70, .25); }
+.fehler .punkt-kern,
+.fehler .punkt.aktiv .punkt-kern { fill: #e63946; }
+.fehler .linie { stroke: #e63946; }
+.fehler { animation: wackeln .4s; }
+
+/* Geschafft */
+.geloest .punkt-ring { stroke: #7bd389; fill: rgba(123, 211, 137, .25); }
+.geloest .punkt-kern { fill: #7bd389; }
+.geloest .linie { stroke: #7bd389; }
+
+.meldung {
+  min-height: 3rem;
+  margin: .5rem 0 0;
+  font-size: 1.15rem;
+  font-weight: bold;
+  text-align: center;
+}
+.meldung.fehler-text { color: #ff6b75; animation: none; }
+.meldung.erfolg-text { color: #7bd389; }
+
+@keyframes wackeln {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fehler { animation: none; }
+}

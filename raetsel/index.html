@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0d1b2a">
+  <title>Rätsel: Verbinde die Punkte</title>
+  <link rel="stylesheet" href="raetsel.css">
+</head>
+<body>
+  <main class="raetsel">
+    <header>
+      <h1>Das Rätsel</h1>
+      <p class="hinweis">Verbinde die richtigen Punkte in einem Zug.</p>
+    </header>
+
+    <div class="feld">
+      <svg id="raetsel-svg" aria-label="Punkte zum Verbinden" role="img"></svg>
+    </div>
+
+    <p id="meldung" class="meldung" aria-live="polite">&nbsp;</p>
+  </main>
+
+  <script src="raetsel.js"></script>
+</body>
+</html>
