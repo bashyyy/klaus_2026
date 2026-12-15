@@ -37,7 +37,7 @@
         }
         case 'zelt': {
           const t = KW.pick(welt.zelte);
-          z = { x: t.x + j(4), y: t.y + 5, dauer: KW.rand(3, 8), blickZu: { x: t.x, y: t.y - 10 } };
+          z = { x: t.x + j(4), y: t.y + 9, dauer: KW.rand(3, 8), blickZu: { x: t.x, y: t.y - 10 } };
           break;
         }
         case 'auto': {
