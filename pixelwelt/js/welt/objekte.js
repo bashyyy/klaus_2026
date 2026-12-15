@@ -1,0 +1,425 @@
+// Alle festen Dinge der Welt: Autos, Anhänger, Wohnwagen, Zelte, Bäume,
+// Paletten, Lagerfeuer, Stühle. Jedes Ding wird einmal als Pixel-Sprite
+// gemalt und dann nur noch gezeichnet.
+(function () {
+  'use strict';
+  const KW = window.KW;
+  const O = (KW.Objekte = {});
+
+  // ================= Autos =================
+  const AUTO_TYPEN = {
+    kombi:      { len: 25, roofFrom: 4, roofTo: 16, roofH: 5, vorn: 0.8, hinten: 0.2 },
+    limousine:  { len: 24, roofFrom: 7, roofTo: 15, roofH: 4, vorn: 0.9, hinten: 0.7 },
+    kleinbus:   { len: 25, roofFrom: 1, roofTo: 21, roofH: 7, vorn: 0.3, hinten: 0.1, fensterBis: 3 },
+    kleinwagen: { len: 19, roofFrom: 3, roofTo: 12, roofH: 5, vorn: 0.8, hinten: 0.4 },
+    pickup:     { len: 26, roofFrom: 13, roofTo: 18, roofH: 5, vorn: 0.8, hinten: 0, ladung: true },
+  };
+
+  function malAuto(typ, farbe, dach) {
+    const o = AUTO_TYPEN[typ];
+    const w = o.len, roofH = o.roofH, h = roofH + 8;
+    const hell = KW.shade(farbe, 1.18), dunkel = KW.shade(farbe, 0.75);
+    const oben = dach || farbe;
+    const raeder = [4, w - 5], ry = h - 2;
+    const tuer = Math.round((o.roofFrom + o.roofTo) / 2);
+    const c = KW.paint(w, h, (x, y) => {
+      for (const rx of raeder) {
+        const dd = (x - rx) * (x - rx) + (y - ry) * (y - ry);
+        if (dd <= 5) return dd <= 1 ? '#a0a6ac' : '#1e1e1e';
+      }
+      if (y < roofH) {
+        const l = o.roofFrom - y * o.hinten, r = o.roofTo + y * o.vorn;
+        if (o.ladung && x >= 3 && x <= 9 && y >= roofH - 2) return x === 3 || x === 9 ? '#1f4f8f' : '#3a7bd5';
+        if (x < l || x > r) return null;
+        if (y === 0) return oben;
+        if (o.fensterBis && y > o.fensterBis) return oben;
+        if (x - l < 1 || r - x < 1 || x === tuer) return KW.shade(oben, 0.85);
+        return (x + y) % 7 === 0 ? '#e4f5fc' : '#a8d8ef';
+      }
+      if (y < roofH + 5) {
+        const r = y - roofH;
+        if (r === 0 && (x === 0 || x === w - 1)) return null;
+        if (x === w - 1 && r === 1) return '#fff1a8';
+        if (x === 0 && r === 1) return '#d63a2f';
+        if (r === 3 && (x <= 1 || x >= w - 2)) return '#c9c9c9';
+        if (x === tuer && r >= 1 && r <= 3) return dunkel;
+        if (x === tuer + 2 && r === 1) return dunkel;
+        if (r === 0) return hell;
+        if (r === 4) return dunkel;
+        return farbe;
+      }
+      if (y === roofH + 5 && x > 1 && x < w - 2) return '#2b2b2b';
+      return null;
+    });
+    return KW.kontur(c, 0.6);
+  }
+
+  function malAnhaenger() {
+    const c = KW.paint(17, 10, (x, y) => {
+      const dd = (x - 10) * (x - 10) + (y - 8) * (y - 8);
+      if (dd <= 4) return dd <= 1 ? '#a0a6ac' : '#1e1e1e';
+      if (y >= 6 && y <= 6 && x <= 3) return '#444';
+      if (x >= 4 && x <= 16 && y >= 3 && y <= 7) {
+        if (y === 3) return '#6d737a';
+        if (y === 5) return '#7d838a';
+        return '#8e959d';
+      }
+      // Plane mit Ladung
+      if (y === 0 && x >= 7 && x <= 13) return '#4b7f3a';
+      if (y >= 1 && y <= 2 && x >= 5 && x <= 15) return x < 9 ? '#5a9447' : '#4b7f3a';
+      return null;
+    });
+    return KW.kontur(c, 0.6);
+  }
+
+  // ================= Wohnwagen =================
+  function malWohnwagen() {
+    const W = 46, H = 22;
+    const bx0 = 6, bx1 = 45, by0 = 3, by1 = 17;
+    function inKoerper(x, y) {
+      if (x < bx0 || x > bx1 || y < by0 || y > by1) return false;
+      const ecken = [[bx0 + 3, by0 + 3, 3], [bx1 - 3, by0 + 3, 3], [bx0 + 2, by1 - 2, 2], [bx1 - 2, by1 - 2, 2]];
+      for (const [cx, cy, r] of ecken) {
+        const ix = (x < cx && cx < bx0 + 5) || (x > cx && cx > bx1 - 5);
+        const iy = (y < cy && cy < by0 + 5) || (y > cy && cy > by1 - 5);
+        if (ix && iy && (x - cx) * (x - cx) + (y - cy) * (y - cy) > r * r + 0.5) return false;
+      }
+      return true;
+    }
+    const fenster = (x, y) => (y === 5 ? '#e9c46a' : (x + y) % 5 === 0 ? '#5c7fa3' : '#33506e');
+    const c = KW.paint(W, H, (x, y) => {
+      // Markise + Stangen
+      if (y <= 3 && x >= 21 && x <= 43) {
+        if (y < 3 || x % 3 !== 1) return (x >> 1) % 2 ? '#2e86c1' : '#f2f2f2';
+      }
+      if ((x === 22 || x === 42) && y >= 4) return '#777';
+      // Rad
+      const dd = (x - 20) * (x - 20) + (y - 18) * (y - 18);
+      if (dd <= 9) return dd <= 1.5 ? '#aaa' : '#222';
+      // Deichsel + Stützrad
+      if (x <= 6 && (y === 14 || y === 15) && x >= (y === 14 ? 2 : 0)) return '#4a4a4a';
+      if (x === 2 && y >= 16 && y <= 18) return '#333';
+      if (y <= 2 && y >= 1 && x >= 15 && x <= 19) return '#9aa0a6';
+      if (!inKoerper(x, y)) return null;
+      if (dd <= 18 && y >= 15) return '#3a3a3a';
+      if (x >= 9 && x <= 16 && y >= 5 && y <= 8) return fenster(x, y);
+      if (x >= 34 && x <= 41 && y >= 5 && y <= 8) return fenster(x, y);
+      if (x >= 24 && x <= 29 && y >= 5 && y <= 16) {
+        if (x === 24 || x === 29) return '#bfb59a';
+        if (y >= 6 && y <= 8 && x >= 25 && x <= 28) return '#33506e';
+        if (x === 28 && y === 12) return '#555';
+        return '#e3dbc2';
+      }
+      if (y === 9 || y === 10) return '#c2622d';
+      if (y === 11) return '#8a3f1d';
+      if (y >= 15) return '#d8cfb5';
+      return '#efe8d3';
+    });
+    return KW.kontur(c, 0.62);
+  }
+
+  // ================= Zelte =================
+  // Frontform wird schräg nach hinten "extrudiert" -> 3/4-Ansicht.
+  function extrudieren(fw, fh, innen, tiefe, dx, dy, vorne, seite) {
+    const W = fw + Math.ceil(tiefe * dx) + 1, H = fh + Math.ceil(tiefe * -dy) + 1, oy = H - fh;
+    const c = KW.paint(W, H, (x, y) => {
+      const fy = y - oy;
+      if (innen(x, fy)) return vorne(x, fy);
+      for (let s = 1; s <= tiefe; s++) {
+        const qx = Math.round(x - s * dx), qy = Math.round(fy - s * dy);
+        if (innen(qx, qy)) return seite(qx, qy, s);
+      }
+      return null;
+    });
+    KW.kontur(c, 0.6);
+    return { bild: c, ax: Math.floor(fw / 2), ay: H - 1, tiefeY: Math.ceil(tiefe * -dy) };
+  }
+
+  const TUER = '#2b2420';
+  function giebelzelt(farbe, fw, fh, tiefe) {
+    const cx = (fw - 1) / 2;
+    const innen = (x, y) => y >= 0 && y < fh && x >= 0 && x < fw && Math.abs(x - cx) <= ((y + 1) * (fw / 2)) / fh;
+    return extrudieren(fw, fh, innen, tiefe, 1, -0.5,
+      (x, y) => {
+        const a = Math.abs(x - cx);
+        if (y >= fh * 0.55 && a <= (y - fh * 0.55) * 0.55 + 0.5) return TUER;
+        if (y >= 3 && a <= (y - 3) * 0.38) return KW.shade(farbe, 0.78);
+        return x < cx ? KW.shade(farbe, 1.08) : farbe;
+      },
+      (qx, qy, s) => {
+        if (qy <= 1) return KW.shade(farbe, 0.9);
+        return s % 5 === 0 ? KW.shade(farbe, 0.6) : KW.shade(farbe, 0.74);
+      });
+  }
+
+  function kuppelzelt(farbe, akzent, fw, fh, tiefe) {
+    const cx = (fw - 1) / 2;
+    const innen = (x, y) => {
+      if (y < 0 || y >= fh || x < 0 || x >= fw) return false;
+      const ex = (x - cx) / (fw / 2), ey = (fh - y - 0.5) / fh;
+      return ex * ex + ey * ey <= 1;
+    };
+    return extrudieren(fw, fh, innen, tiefe, 1, -0.5,
+      (x, y) => {
+        const ey = (fh - y - 0.5) / fh;
+        const dx = (x - cx) / 5, dy = (fh - y - 0.5) / 8;
+        if (dx * dx + dy * dy <= 1) return x === Math.round(cx) ? KW.shade(farbe, 0.55) : KW.shade(farbe, 0.72);
+        const e2 = Math.pow((x - cx) / (fw * 0.3), 2) + ey * ey;
+        if (Math.abs(e2 - 1) < 0.14) return '#3b3b3b';
+        const basis = y < 3 && akzent ? akzent : farbe;
+        return x < cx - 3 ? KW.shade(basis, 1.1) : x > cx + 4 ? KW.shade(basis, 0.9) : basis;
+      },
+      (qx, qy) => KW.shade(qy < 3 && akzent ? akzent : farbe, 0.76));
+  }
+
+  function tunnelzelt(farbe, fw, fh, tiefe) {
+    const cx = (fw - 1) / 2;
+    const innen = (x, y) => {
+      if (y < 0 || y >= fh || x < 0 || x >= fw) return false;
+      const ex = (x - cx) / (fw / 2), ey = (fh - y - 0.5) / fh;
+      return ex * ex + ey * ey <= 1;
+    };
+    return extrudieren(fw, fh, innen, tiefe, 1, -0.3,
+      (x, y) => {
+        const dx = (x - cx) / 3.5, dy = (fh - y - 0.5) / 6.5;
+        if (dx * dx + dy * dy <= 1) return y > fh - 4 ? TUER : KW.shade(farbe, 0.72);
+        return x < cx ? KW.shade(farbe, 1.1) : farbe;
+      },
+      (qx, qy, s) => {
+        if (s % 7 === 0) return KW.shade(farbe, 0.55);
+        return qy < 3 ? KW.shade(farbe, 0.92) : KW.shade(farbe, 0.78);
+      });
+  }
+
+  // ================= Bäume =================
+  function malBaum(r, seed) {
+    const rnd = KW.rng(seed);
+    const stamm = Math.round(r * 0.5) + 4;
+    const W = r * 2 + 4, H = Math.round(r * 1.75) + stamm;
+    const cx = W / 2, cy = r + 1;
+    const blobs = [{ x: cx, y: cy, r: r * 0.72 }];
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2 + rnd() * 0.5;
+      blobs.push({ x: cx + Math.cos(a) * r * 0.42, y: cy + Math.sin(a) * r * 0.36, r: r * (0.42 + rnd() * 0.14) });
+    }
+    const sb = Math.max(2, Math.round(r / 9));
+    const c = KW.paint(W, H, (x, y) => {
+      // vorderster (unterster) Blob, der das Pixel enthält, bestimmt die Schattierung
+      let best = null, wert = -1e9;
+      for (const b of blobs) {
+        const k = 1 - Math.hypot(x + 0.5 - b.x, y + 0.5 - b.y) / b.r;
+        if (k > 0 && b.y + k * 6 > wert) { best = b; wert = b.y + k * 6; }
+      }
+      if (best) {
+        const lx = (x - best.x) / best.r, ly = (y - best.y) / best.r;
+        const l = -(lx + ly * 1.2) * 0.75 + (KW.hash2(x, y, seed) - 0.5) * 0.45;
+        if (l > 0.45) return '#8fd05b';
+        if (l > 0.05) return '#5fae43';
+        if (l > -0.42) return '#3f8a36';
+        return '#2b6a2e';
+      }
+      const sx = Math.round(cx);
+      if (y > cy && Math.abs(x + 0.5 - sx) <= sb + (y === H - 1 ? 1 : 0)) return x + 0.5 < sx ? '#7a4f2a' : '#53341b';
+      return null;
+    });
+    KW.kontur(c, 0.62);
+    return { bild: c, ax: Math.round(cx), ay: H - 1 };
+  }
+
+  // ================= Paletten =================
+  function malPaletten(n) {
+    const top = 5;
+    const c = KW.paint(13, top + 3 * n, (x, y) => {
+      if (y < top) {
+        if (y % 2 === 0) return x === 0 || x === 12 ? '#a57a45' : (KW.hash2(x, y, 20) < 0.2 ? '#b98c54' : '#cfa064');
+        return '#6e4c2a';
+      }
+      const r = (y - top) % 3;
+      if (r === 0) return '#b78a52';
+      if (r === 1) return x <= 1 || (x >= 5 && x <= 7) || x >= 11 ? '#9c7243' : '#3b2a18';
+      return '#a47a48';
+    });
+    return KW.kontur(c, 0.7);
+  }
+
+  // ================= Stühle =================
+  const STUHL_VORNE = ['.FFFFFFFF.', '.FFFFFFFF.', '.fFFFFFFf.', '.fFFFFFFf.', 'XAffffffAX', 'X........X', '.X......X.', '..X....X..', '.X......X.'];
+  const STUHL_HINTEN = ['.ffffffff.', '.ffffffff.', '.ffffffff.', '.ffffffff.', 'XAFFFFFFAX', 'X........X', '.X......X.', '..X....X..', '.X......X.'];
+  function malStuhl(farbe, richtung) {
+    const pal = { F: farbe, f: KW.shade(farbe, 0.78), A: KW.shade(farbe, 0.6), X: '#2d2d2d' };
+    return KW.ausText(richtung === 'hoch' ? STUHL_HINTEN : STUHL_VORNE, pal);
+  }
+
+  // ================= Lagerfeuer =================
+  function malFeuerstelle() {
+    return KW.paint(17, 8, (x, y) => {
+      const ex = (x - 8) / 8, ey = (y - 3.5) / 3.6;
+      const e = ex * ex + ey * ey;
+      if (e >= 0.5 && e <= 1.05) {
+        const h = KW.hash2(x, y, 30);
+        if (h < 0.12) return null;
+        return h < 0.45 ? '#8d8d8d' : h < 0.8 ? '#aaaaaa' : '#6f6f6f';
+      }
+      if (e < 0.5) {
+        if (Math.abs((x - 8) - (y - 3.5) * 1.6) < 1) return '#6b4423';
+        if (Math.abs((x - 8) + (y - 3.5) * 1.6) < 1) return '#5a381c';
+        if (e < 0.22) return KW.hash2(x, y, 31) < 0.5 ? '#ff7a1a' : '#c43c12';
+        return '#3a2a20';
+      }
+      return null;
+    });
+  }
+
+  function malFlamme(seed) {
+    const r = KW.rng(seed);
+    const w = 11, h = 15;
+    const versatz = [];
+    for (let i = 0; i < h; i++) versatz.push((r() - 0.5) * 2.2);
+    return KW.paint(w, h, (x, y) => {
+      const t = y / (h - 1);
+      const halb = 4.6 * Math.pow(t, 0.7) + (KW.hash2(x, y, seed) - 0.5) * 1.1;
+      const cx = 5 + versatz[y] * (1 - t);
+      const dx = Math.abs(x - cx);
+      if (dx > halb) return null;
+      const k = dx / Math.max(halb, 0.5);
+      const hitze = t * 1.15 - k * 0.75;
+      if (hitze > 0.72) return '#fff4b0';
+      if (hitze > 0.42) return '#ffcf3a';
+      if (hitze > 0.12) return '#ff8f1f';
+      return '#e2471d';
+    });
+  }
+
+  // ================= Hilfen =================
+  function bildEntity(bild, x, y, ax, ay, z) {
+    return {
+      z: z === undefined ? y : z,
+      malen(ctx) { ctx.drawImage(bild, Math.round(x - ax), Math.round(y - ay)); },
+    };
+  }
+
+  // ================= Aufbau der Welt =================
+  O.bauen = function () {
+    const welt = { entities: [], hindernisse: [], schatten: [], trampel: [], stuehle: [], zelte: [], autos: [] };
+    const E = welt.entities;
+    const hindernis = (x0, y0, x1, y1) => welt.hindernisse.push({ x0, y0, x1, y1 });
+
+    // --- Autos (rote Striche) ---
+    const autos = [
+      { x: 341, y: 84, typ: 'kombi', farbe: '#c0392b' },
+      { x: 326, y: 98, typ: 'kleinbus', farbe: '#2e86c1', dach: '#f1ede3' },
+      { x: 312, y: 112, typ: 'limousine', farbe: '#e8e8e8', spiegeln: true },
+      { x: 300, y: 126, typ: 'pickup', farbe: '#3d7a3a' },
+    ];
+    for (const a of autos) {
+      let bild = malAuto(a.typ, a.farbe, a.dach);
+      if (a.spiegeln) bild = KW.spiegeln(bild);
+      E.push(bildEntity(bild, a.x, a.y, bild.width / 2, bild.height - 1));
+      hindernis(a.x - bild.width / 2, a.y - 7, a.x + bild.width / 2, a.y + 1);
+      welt.schatten.push({ x: a.x + 1, y: a.y, rx: bild.width / 2 + 1, ry: 2.5 });
+      welt.autos.push(a);
+    }
+
+    // --- Auto mit Anhänger (roter Kasten) ---
+    {
+      const auto = KW.spiegeln(malAuto('kombi', '#7f8c8d'));
+      const anh = malAnhaenger();
+      const ax = 282, ay = 143;
+      E.push(bildEntity(auto, ax, ay, auto.width / 2, auto.height - 1));
+      E.push(bildEntity(anh, ax + 12, ay - 0.1, 0, anh.height - 1));
+      hindernis(ax - 13, ay - 7, ax + 30, ay + 1);
+      welt.schatten.push({ x: ax + 8, y: ay, rx: 22, ry: 2.5 });
+      welt.autos.push({ x: ax, y: ay });
+    }
+
+    // --- Bäume (grüne Kreise) ---
+    const baeume = [
+      { x: 224, y: 174, r: 30, seed: 3 },  // großer Baum am Holzlager
+      { x: 141, y: 223, r: 19, seed: 7 },  // kleiner Baum links
+      { x: 168, y: 98, r: 15, seed: 11 },
+      { x: 410, y: 196, r: 18, seed: 17 },
+      { x: 392, y: 272, r: 16, seed: 23 },
+    ];
+    for (const b of baeume) {
+      const t = malBaum(b.r, b.seed);
+      E.push(bildEntity(t.bild, b.x, b.y, t.ax, t.ay));
+      hindernis(b.x - 3, b.y - 3, b.x + 3, b.y + 1);
+      welt.schatten.push({ x: b.x + 4, y: b.y - 2, rx: b.r * 0.95, ry: b.r * 0.42 });
+    }
+    welt.baum = baeume[0];
+
+    // --- Zelte (schwarze Kreise) ---
+    const zelte = [
+      { x: 255, y: 183, z: tunnelzelt('#2f6fb3', 13, 10, 22) },
+      { x: 244, y: 206, z: giebelzelt('#3f8f5a', 21, 13, 10) },
+      { x: 226, y: 228, z: kuppelzelt('#e07b2a', null, 23, 12, 6) },
+      { x: 207, y: 250, z: kuppelzelt('#c0392b', '#9aa3ab', 21, 11, 6) },
+      { x: 125, y: 240, z: giebelzelt('#e9c341', 13, 9, 7) },
+    ];
+    for (const z of zelte) {
+      const b = z.z.bild;
+      E.push(bildEntity(b, z.x, z.y, z.z.ax, z.z.ay));
+      hindernis(z.x - z.z.ax, z.y - z.z.tiefeY - 4, z.x - z.z.ax + b.width, z.y + 1);
+      welt.schatten.push({ x: z.x + 3, y: z.y, rx: b.width / 2 + 2, ry: 3 });
+      welt.zelte.push({ x: z.x, y: z.y });
+    }
+
+    // --- Wohnwagen (schwarzes Viereck) ---
+    {
+      const ww = malWohnwagen();
+      const wx = 144, wy = 264;
+      E.push(bildEntity(ww, wx, wy, 0, ww.height - 1));
+      hindernis(wx, wy - 9, wx + ww.width, wy + 1);
+      welt.schatten.push({ x: wx + 26, y: wy, rx: 22, ry: 3 });
+      welt.wohnwagen = { x: wx + 27, y: wy + 4 };
+    }
+
+    // --- Holzlager mit Paletten (braunes Viereck) ---
+    const paletten = [
+      { x: 180, y: 188, n: 1 },
+      { x: 193, y: 184, n: 4 },
+      { x: 206, y: 186, n: 2 },
+      { x: 186, y: 194, n: 1 },
+    ];
+    for (const p of paletten) {
+      const b = malPaletten(p.n);
+      E.push(bildEntity(b, p.x, p.y, 0, b.height - 1));
+      hindernis(p.x, p.y - 5, p.x + 13, p.y + 1);
+    }
+    welt.trampel.push({ x: 199, y: 188, rx: 22, ry: 10 });
+    welt.paletten = { x: 199, y: 200 };
+
+    // --- Lagerfeuer (oranger Punkt) + Stühle ---
+    const fx = 193, fy = 218;
+    welt.feuer = { x: fx, y: fy };
+    welt.trampel.push({ x: fx, y: fy, rx: 30, ry: 18 });
+    const stelle = malFeuerstelle();
+    const flammen = [];
+    for (let i = 0; i < 6; i++) flammen.push(malFlamme(100 + i));
+    E.push({
+      z: fy + 3,
+      malen(ctx, t) {
+        ctx.drawImage(stelle, fx - 8, fy - 4);
+        const i = Math.floor(t * 9 + Math.sin(t * 3) * 2) % flammen.length;
+        ctx.drawImage(flammen[(i + flammen.length) % flammen.length], fx - 5, fy - 14);
+      },
+    });
+    hindernis(fx - 9, fy - 5, fx + 9, fy + 5);
+
+    const STUHL_FARBEN = ['#2e86c1', '#c0392b', '#27ae60', '#8e44ad', '#f39c12', '#16a085'];
+    const winkel = [200, 245, 290, 335, 120, 60];
+    winkel.forEach((w, i) => {
+      const a = (w * Math.PI) / 180;
+      const sx = Math.round(fx + Math.cos(a) * 17), sy = Math.round(fy + Math.sin(a) * 11);
+      const richtung = Math.sin(a) > 0.3 ? 'hoch' : 'runter';
+      const bild = malStuhl(STUHL_FARBEN[i], richtung);
+      const stuhl = { x: sx, y: sy, richtung, belegt: null };
+      welt.stuehle.push(stuhl);
+      // Stuhl mit Blick zum Feuer nach oben: Lehne verdeckt die Person -> danach malen
+      E.push(bildEntity(bild, sx, sy, 5, 8, richtung === 'hoch' ? sy + 1 : sy - 0.5));
+      hindernis(sx - 4, sy - 3, sx + 4, sy + 1);
+    });
+
+    return welt;
+  };
+})();

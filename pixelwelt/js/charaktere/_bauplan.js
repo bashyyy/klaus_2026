@@ -1,0 +1,111 @@
+// =====================================================================
+//  BAUPLAN FÜR CHARAKTERE
+//  Jeder Charakter liegt in einer eigenen Datei in diesem Ordner und
+//  meldet sich mit KW.Charaktere.anmelden({...}) an. Dieser Bauplan
+//  macht daraus die einzelnen Bilder (stehen, gehen, sitzen, von vorne
+//  und von hinten). Wie man einen Charakter umgestaltet, steht in
+//  charaktere/LIESMICH.md.
+// =====================================================================
+(function () {
+  'use strict';
+  const KW = window.KW;
+
+  KW.Charaktere = {
+    liste: [],
+    anmelden(def) { this.liste.push(def); },
+  };
+
+  // Figur: 8 Pixel breit, 16 Pixel hoch. Zeichen = Farbschlüssel:
+  // H Haare  S Haut  s Haut-Schatten  E Augen  m Mund  R Bart
+  // T Shirt  t Shirt-Schatten  P Hose  L Unterschenkel (Hose oder Haut)
+  // B Schuhe  C Kappe  c Kappenschirm  G/g Sonnenbrille  . leer
+  const KOPF_VORNE = {
+    kurz:   ['..HHHH..', '.HHHHHH.', '.HSSSSH.'],
+    lang:   ['..HHHH..', '.HHHHHH.', 'HHSSSSHH'],
+    glatze: ['..ssss..', '.sSSSSs.', '.SSSSSS.'],
+    iro:    ['...HH...', '.sSHHSs.', '.SSSSSS.'],
+    locken: ['.H.HH.H.', 'HHHHHHHH', 'HHSSSSHH'],
+  };
+  const KOPF_HINTEN = {
+    kurz:   ['..HHHH..', '.HHHHHH.', '.HHHHHH.', '.HHHHHH.', '.sHHHHs.', '..ssss..', '...ss...', '.TTTTTT.'],
+    lang:   ['..HHHH..', '.HHHHHH.', 'HHHHHHHH', 'HHHHHHHH', 'HHHHHHHH', 'HHHHHHHH', 'HHHHHHHH', 'HTTTTTTH'],
+    glatze: ['..ssss..', '.sSSSSs.', '.SSSSSS.', '.SSSSSS.', '.sSSSSs.', '..ssss..', '...ss...', '.TTTTTT.'],
+    iro:    ['...HH...', '.sSHHSs.', '.SSHHSS.', '.SSHHSS.', '.sSSSSs.', '..ssss..', '...ss...', '.TTTTTT.'],
+    locken: ['.H.HH.H.', 'HHHHHHHH', 'HHHHHHHH', 'HHHHHHHH', 'HHHHHHHH', '.sHHHHs.', '...ss...', '.TTTTTT.'],
+  };
+  // Seitliche Haare neben dem Gesicht (Zeilen 3 bis 7)
+  const SEITE = {
+    lang:   ['H', 'H', 'H', 'H', 'H'],
+    locken: ['H', 'H', '.', '.', '.'],
+  };
+  const AUGEN = { C: 'SESSES', L: 'ESSESS', R: 'SSESSE' };
+  const RUMPF = ['TTTTTTTT', 'STTTTTtS', 'STTTTTtS', 'S.TTTt.S'];
+  const BEINE = {
+    stehen: ['.PPPPPP.', '.PP..PP.', '.LL..LL.', '.BB..BB.'],
+    gehen1: ['.PPPPPP.', '.PP..PP.', '.LL..BB.', '.BB.....'],
+    gehen2: ['.PPPPPP.', '.PP..PP.', '.BB..LL.', '.....BB.'],
+    sitzen: ['.PPPPPP.', '.LLLLLL.', '.BB..BB.', '........'],
+  };
+  const POSEN = Object.keys(BEINE);
+
+  function kopfVorne(def, blick) {
+    const ex = def.extras || {};
+    const fr = def.frisur || 'kurz';
+    const seite = SEITE[fr] || ['.', '.', '.', '.', '.'];
+    const z = KOPF_VORNE[fr].slice();
+    const s = (i, kern) => seite[i] + kern + seite[i];
+    z.push(s(0, ex.sonnenbrille ? 'gGGgGG' : AUGEN[blick]));
+    z.push(s(1, ex.bart ? 'RSSSSR' : 'SSSSSS'));
+    z.push(s(2, ex.bart ? '.RmmR.' : '.SmmS.'));
+    z.push(s(3, ex.bart ? '..RR..' : '..ss..'));
+    z.push(s(4, 'TTTTTT'));
+    if (ex.kappe) {
+      const r = (KOPF_VORNE[fr][2][0] === 'H') ? 'H' : '.';
+      z[0] = '..CCCC..';
+      z[1] = '.CCCCCC.';
+      z[2] = r + 'cccccc' + r;
+    }
+    return z;
+  }
+
+  function kopfHinten(def) {
+    const ex = def.extras || {};
+    const z = KOPF_HINTEN[def.frisur || 'kurz'].slice();
+    if (ex.kappe) { z[0] = '..CCCC..'; z[1] = '.CCCCCC.'; z[2] = '.CCCCCC.'; }
+    return z;
+  }
+
+  function palette(def) {
+    const f = def.farben;
+    const ex = def.extras || {};
+    const haut = f.haut;
+    const p = {
+      H: f.haare, S: haut, s: KW.shade(haut, 0.85), E: '#1c1c1c', m: '#a8584a',
+      R: f.bart || f.haare,
+      T: f.shirt, t: KW.shade(f.shirt, 0.8),
+      P: f.hose, L: ex.kurzeHose ? haut : f.hose, B: f.schuhe || '#2b2b2b',
+      C: ex.kappe || '#000', c: KW.shade(ex.kappe || '#000', 0.72),
+      G: '#141414', g: '#4f6f99',
+    };
+    if (ex.oberkoerperfrei) { p.T = haut; p.t = KW.shade(haut, 0.88); }
+    return p;
+  }
+
+  // Erzeugt alle Bilder eines Charakters.
+  // Ergebnis: { vorne: { C|L|R: { stehen, gehen1, gehen2, sitzen } }, hinten: { stehen, ... } }
+  KW.Bauplan = {
+    bauen(def) {
+      const pal = palette(def);
+      const eigen = def.pixel; // optional: eigene Pixelgrafik (siehe LIESMICH.md)
+      const bilder = { vorne: {}, hinten: {} };
+      for (const blick of ['C', 'L', 'R']) {
+        const oben = eigen && eigen.vorne ? eigen.vorne : kopfVorne(def, blick).concat(RUMPF);
+        bilder.vorne[blick] = {};
+        for (const pose of POSEN) bilder.vorne[blick][pose] = KW.ausText(oben.concat(BEINE[pose]), Object.assign({}, pal, eigen && eigen.farben));
+      }
+      const hinten = eigen && eigen.hinten ? eigen.hinten : kopfHinten(def).concat(RUMPF);
+      for (const pose of POSEN) bilder.hinten[pose] = KW.ausText(hinten.concat(BEINE[pose]), Object.assign({}, pal, eigen && eigen.farben));
+      return bilder;
+    },
+  };
+})();

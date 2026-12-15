@@ -1,0 +1,16 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #1b2a17;
+  overflow: hidden;
+}
+
+#welt {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  object-fit: cover;
+  object-position: 50% 50%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
