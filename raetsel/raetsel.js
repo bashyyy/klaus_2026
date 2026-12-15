@@ -11,24 +11,25 @@
 (function () {
   'use strict';
 
-  // Koordinaten im SVG-Raum (abgeleitet aus Alex' Skizze).
+  // Punkte liegen auf einem gleichmäßigen Raster (Abstand 100), angelehnt an
+  // Alex' Skizze. Spalte/Zeile im Kommentar.
   var PUNKTE = {
-    A: { x: 300, y: 75 },   // Lehne oben
-    B: { x: 383, y: 150 },  // Lehne Mitte
-    C: { x: 478, y: 245 },  // Sitz hinten
-    D: { x: 690, y: 275 },  // Sitz vorne
-    E: { x: 570, y: 340 },  // Kreuzung der Beine
-    F: { x: 493, y: 445 },  // Fuß hinten
-    G: { x: 710, y: 440 },  // Fuß vorne
-    H: { x: 845, y: 185 },  // Ablenker
-    I: { x: 845, y: 360 }   // Ablenker
+    A: { x: 300, y: 80 },   // 0/0 Lehne oben
+    B: { x: 400, y: 180 },  // 1/1 Lehne Mitte
+    C: { x: 500, y: 280 },  // 2/2 Sitz hinten
+    D: { x: 700, y: 280 },  // 4/2 Sitz vorne
+    E: { x: 600, y: 380 },  // 3/3 Kreuzung der Beine
+    F: { x: 500, y: 480 },  // 2/4 Fuß hinten
+    G: { x: 700, y: 480 },  // 4/4 Fuß vorne
+    H: { x: 800, y: 180 },  // 5/1 Ablenker
+    I: { x: 800, y: 380 }   // 5/3 Ablenker
   };
 
   // Die Kanten des Klappstuhls.
   var LOESUNG = ['A-B', 'B-C', 'C-E', 'E-G', 'C-D', 'D-E', 'E-F', 'F-G'];
 
-  var VIEWBOX = { x: 240, y: 20, w: 660, h: 490 };
-  var TREFFER_RADIUS = 42;      // wie nah der Finger an einen Punkt muss
+  var VIEWBOX = { x: 240, y: 20, w: 620, h: 520 };
+  var TREFFER_RADIUS = 48;      // wie nah der Finger an einen Punkt muss
   var FEHLER_ANZEIGE_MS = 1600; // so lange bleibt alles rot
 
   var SVG_NS = 'http://www.w3.org/2000/svg';
