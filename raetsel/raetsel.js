@@ -1,0 +1,193 @@
+/*
+ * Klappstuhl-Rätsel: Punkte in einem Zug verbinden (wie eine Handy-Mustersperre).
+ *
+ * Gelöst ist es, wenn genau die Verbindungen in LOESUNG gezogen wurden.
+ * Reihenfolge und Startpunkt sind egal, aber keine Verbindung darf doppelt
+ * gezogen werden und es darf keine zusätzliche Verbindung geben.
+ *
+ * Wenn gelöst, wird auf window das Event "raetsel-geloest" ausgelöst,
+ * damit die Pixelwelt später darauf reagieren kann.
+ */
+(function () {
+  'use strict';
+
+  // Koordinaten im SVG-Raum (abgeleitet aus Alex' Skizze).
+  var PUNKTE = {
+    A: { x: 300, y: 75 },   // Lehne oben
+    B: { x: 383, y: 150 },  // Lehne Mitte
+    C: { x: 478, y: 245 },  // Sitz hinten
+    D: { x: 690, y: 275 },  // Sitz vorne
+    E: { x: 570, y: 340 },  // Kreuzung der Beine
+    F: { x: 493, y: 445 },  // Fuß hinten
+    G: { x: 710, y: 440 },  // Fuß vorne
+    H: { x: 845, y: 185 },  // Ablenker
+    I: { x: 845, y: 360 }   // Ablenker
+  };
+
+  // Die Kanten des Klappstuhls.
+  var LOESUNG = ['A-B', 'B-C', 'C-E', 'E-G', 'C-D', 'D-E', 'E-F', 'F-G'];
+
+  var VIEWBOX = { x: 240, y: 20, w: 660, h: 490 };
+  var TREFFER_RADIUS = 42;      // wie nah der Finger an einen Punkt muss
+  var FEHLER_ANZEIGE_MS = 1600; // so lange bleibt alles rot
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var svg = document.getElementById('raetsel-svg');
+  var meldung = document.getElementById('meldung');
+
+  svg.setAttribute('viewBox', [VIEWBOX.x, VIEWBOX.y, VIEWBOX.w, VIEWBOX.h].join(' '));
+
+  var linienGruppe = el('g');
+  var ziehLinie = el('line', { class: 'linie zieh' });
+  var punktGruppe = el('g');
+  svg.appendChild(linienGruppe);
+  svg.appendChild(ziehLinie);
+  svg.appendChild(punktGruppe);
+  ziehLinie.style.display = 'none';
+
+  var punktEls = {};
+  Object.keys(PUNKTE).forEach(function (id) {
+    var p = PUNKTE[id];
+    var g = el('g', { class: 'punkt', 'data-id': id });
+    g.appendChild(el('circle', { class: 'punkt-ring', cx: p.x, cy: p.y, r: 26 }));
+    g.appendChild(el('circle', { class: 'punkt-kern', cx: p.x, cy: p.y, r: 9 }));
+    punktGruppe.appendChild(g);
+    punktEls[id] = g;
+  });
+
+  var pfad = [];        // besuchte Punkte in Reihenfolge
+  var letztePos = null; // letzte Fingerposition (SVG-Koordinaten)
+  var aktiverPointer = null;
+  var gesperrt = false;
+
+  svg.addEventListener('pointerdown', function (e) {
+    if (gesperrt || aktiverPointer !== null) return;
+    var pos = svgPos(e);
+    var start = punktBei(pos);
+    if (!start) return;
+    e.preventDefault();
+    aktiverPointer = e.pointerId;
+    if (svg.setPointerCapture) svg.setPointerCapture(e.pointerId);
+    zuruecksetzen();
+    besuche(start);
+    letztePos = pos;
+    zeigeZiehLinie(pos);
+  });
+
+  svg.addEventListener('pointermove', function (e) {
+    if (e.pointerId !== aktiverPointer) return;
+    e.preventDefault();
+    var pos = svgPos(e);
+    // Strecke seit der letzten Position abtasten, damit schnelle Wischer
+    // keine Punkte überspringen (Punkte auf der Linie werden mitgenommen).
+    var schritte = Math.max(1, Math.ceil(abstand(letztePos, pos) / 10));
+    for (var i = 1; i <= schritte; i++) {
+      var t = i / schritte;
+      var q = { x: letztePos.x + (pos.x - letztePos.x) * t, y: letztePos.y + (pos.y - letztePos.y) * t };
+      var id = punktBei(q);
+      if (id && id !== pfad[pfad.length - 1]) besuche(id);
+    }
+    letztePos = pos;
+    zeigeZiehLinie(pos);
+  });
+
+  function loslassen(e) {
+    if (e.pointerId !== aktiverPointer) return;
+    aktiverPointer = null;
+    ziehLinie.style.display = 'none';
+    auswerten();
+  }
+  svg.addEventListener('pointerup', loslassen);
+  svg.addEventListener('pointercancel', loslassen);
+
+  function besuche(id) {
+    var vorher = pfad[pfad.length - 1];
+    pfad.push(id);
+    punktEls[id].classList.add('aktiv');
+    if (vorher) {
+      var a = PUNKTE[vorher], b = PUNKTE[id];
+      linienGruppe.appendChild(el('line', { class: 'linie', x1: a.x, y1: a.y, x2: b.x, y2: b.y }));
+    }
+    if (navigator.vibrate) navigator.vibrate(12);
+  }
+
+  function auswerten() {
+    if (pfad.length < 2) { zuruecksetzen(); return; }
+
+    var gezogen = {};
+    var doppelt = false;
+    for (var i = 1; i < pfad.length; i++) {
+      var k = kante(pfad[i - 1], pfad[i]);
+      if (gezogen[k]) doppelt = true;
+      gezogen[k] = true;
+    }
+    var anzahl = Object.keys(gezogen).length;
+    var alleRichtig = LOESUNG.every(function (k) { return gezogen[kante.apply(null, k.split('-'))]; });
+    var geloest = !doppelt && alleRichtig && anzahl === LOESUNG.length;
+
+    if (geloest) {
+      gesperrt = true;
+      svg.classList.add('geloest');
+      zeigeMeldung('Geschafft! Das ist der Klappstuhl.', 'erfolg-text');
+      if (navigator.vibrate) navigator.vibrate([40, 60, 40]);
+      window.dispatchEvent(new CustomEvent('raetsel-geloest'));
+    } else {
+      gesperrt = true;
+      svg.classList.add('fehler');
+      zeigeMeldung('Fehlversuch, versuche es noch einmal', 'fehler-text');
+      if (navigator.vibrate) navigator.vibrate(200);
+      setTimeout(function () {
+        gesperrt = false;
+        zuruecksetzen();
+      }, FEHLER_ANZEIGE_MS);
+    }
+  }
+
+  function zuruecksetzen() {
+    pfad = [];
+    linienGruppe.textContent = '';
+    svg.classList.remove('fehler', 'geloest');
+    Object.keys(punktEls).forEach(function (id) { punktEls[id].classList.remove('aktiv'); });
+    zeigeMeldung(' ', '');
+  }
+
+  function zeigeMeldung(text, klasse) {
+    meldung.textContent = text;
+    meldung.className = 'meldung' + (klasse ? ' ' + klasse : '');
+  }
+
+  function zeigeZiehLinie(pos) {
+    var a = PUNKTE[pfad[pfad.length - 1]];
+    ziehLinie.setAttribute('x1', a.x);
+    ziehLinie.setAttribute('y1', a.y);
+    ziehLinie.setAttribute('x2', pos.x);
+    ziehLinie.setAttribute('y2', pos.y);
+    ziehLinie.style.display = '';
+  }
+
+  function punktBei(pos) {
+    var bester = null, besterAbstand = TREFFER_RADIUS;
+    Object.keys(PUNKTE).forEach(function (id) {
+      var d = abstand(pos, PUNKTE[id]);
+      if (d < besterAbstand) { bester = id; besterAbstand = d; }
+    });
+    return bester;
+  }
+
+  function svgPos(e) {
+    var r = svg.getBoundingClientRect();
+    // viewBox wird mit "xMidYMid meet" eingepasst
+    var s = Math.min(r.width / VIEWBOX.w, r.height / VIEWBOX.h);
+    var ox = (r.width - VIEWBOX.w * s) / 2, oy = (r.height - VIEWBOX.h * s) / 2;
+    return { x: VIEWBOX.x + (e.clientX - r.left - ox) / s, y: VIEWBOX.y + (e.clientY - r.top - oy) / s };
+  }
+
+  function kante(a, b) { return a < b ? a + '-' + b : b + '-' + a; }
+  function abstand(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+
+  function el(name, attrs) {
+    var n = document.createElementNS(SVG_NS, name);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    return n;
+  }
+})();
