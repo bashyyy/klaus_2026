@@ -6,8 +6,8 @@
   'use strict';
   const KW = window.KW;
 
-  const ERSTE = [120, 190];   // Sekunden bis zur ersten Lieferung
-  const ABSTAND = [230, 370]; // Sekunden zwischen zwei Lieferungen
+  const ERSTE = [70, 140];   // Sekunden bis zur ersten Lieferung
+  const ABSTAND = [150, 300]; // Sekunden zwischen zwei Lieferungen
   const TEMPO = 20;           // Pixel pro Sekunde auf dem Fahrweg
   const HALT = { x: 150, y: 239 }; // Haltepunkt links vom Lagerfeuer
 
@@ -50,6 +50,7 @@
 
     d.jetzt = function () { if (d.phase === 'warten') d.timer = 0; };
     d.aktiv = () => d.phase === 'ausgabe';
+    d.unterwegs = () => d.phase !== 'warten';
     d.ausgabePunkt = ausgabe;
     d.abgeholt = function () {
       if (d.phase !== 'ausgabe' || rest <= 0) return false;
@@ -61,7 +62,8 @@
       anim += dt;
       if (d.phase === 'warten') {
         d.timer -= dt;
-        if (d.timer <= 0) { d.phase = 'anfahrt'; pos = 0; }
+        // nicht losfahren, solange der Radler auf dem Weg ist
+        if (d.timer <= 0 && !(KW.Radtour && KW.Radtour.unterwegs())) { d.phase = 'anfahrt'; pos = 0; }
       } else if (d.phase === 'anfahrt') {
         const bisHalt = halt - pos;
         pos += Math.max(4, Math.min(TEMPO, bisHalt * 1.2)) * dt; // vor dem Halten abbremsen
