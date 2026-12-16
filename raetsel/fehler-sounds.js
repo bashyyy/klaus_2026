@@ -14,9 +14,29 @@ window.FehlerSounds = (function () {
       if (!AC) return null;
       ctx = new AC();
     }
-    if (ctx.state === 'suspended') ctx.resume();
     return ctx;
   }
+
+  // Mobile Browser (v. a. Chrome auf Android) geben Ton nur frei, wenn der
+  // AudioContext während einer echten Nutzergeste fortgesetzt wird. Beim
+  // Ziehen zählt das Loslassen nicht immer als Geste, deshalb entsperren wir
+  // bei jeder Berührung, jedem Loslassen und jedem Klick auf der Seite und
+  // spielen dabei einen stummen Mini-Ton ab.
+  function entsperren() {
+    try {
+      var c = audio();
+      if (!c) return;
+      if (c.state !== 'running') c.resume();
+      var buf = c.createBuffer(1, 1, 22050);
+      var src = c.createBufferSource();
+      src.buffer = buf;
+      src.connect(c.destination);
+      src.start(0);
+    } catch (e) { /* kein Ton möglich */ }
+  }
+  ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'mousedown', 'click', 'keydown'].forEach(function (typ) {
+    document.addEventListener(typ, entsperren, { capture: true, passive: true });
+  });
 
   function ton(c, typ, f0, f1, start, dauer, laut) {
     var o = c.createOscillator(), g = c.createGain(), t = c.currentTime + start;
@@ -44,12 +64,22 @@ window.FehlerSounds = (function () {
     function (c) { [660, 523, 415, 330].forEach(function (f, i) { ton(c, 'square', f, f, i * 0.16, i < 3 ? 0.12 : 0.26, 0.17); }); }
   ];
 
+  function spielen(c) {
+    SOUNDS[Math.floor(Math.random() * SOUNDS.length)](c);
+  }
+
   return {
-    entsperren: function () { try { audio(); } catch (e) { /* kein Ton möglich */ } },
+    entsperren: entsperren,
     zufall: function () {
       try {
         var c = audio();
-        if (c) SOUNDS[Math.floor(Math.random() * SOUNDS.length)](c);
+        if (!c) return;
+        if (c.state === 'running') {
+          spielen(c);
+        } else {
+          // erst fortsetzen, dann spielen (sonst geht der Ton verloren)
+          c.resume().then(function () { spielen(c); }, function () {});
+        }
       } catch (e) { /* kein Ton möglich */ }
     }
   };
