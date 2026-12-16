@@ -238,9 +238,8 @@
     imWasser() { return this.zustand === 'baden'; }
 
     kopfY() {
-      if (this.sitz) return this.sitz.y - 18;
       if (this.imWasser()) return this.y - 10;
-      return this.y - 17;
+      return this.oben() - 1;
     }
 
     malenBaden(ctx) {
@@ -265,18 +264,42 @@
       ctx.fillRect(px - 6, py + 1 + wipp, 12, 1);
     }
 
-    oben() { return Math.round(this.sitz ? this.sitz.y - 17 : this.y - 16); }
+    // Oberkante des Bildes; große Figuren (18 Pixel) ragen entsprechend höher
+    oben() {
+      const h = this.bilder.vorne.C.stehen.height;
+      return Math.round(this.sitz ? this.sitz.y - 1 - h : this.y - h);
+    }
 
+    // Rauchen: die Zigarette brennt herunter, dann wird eine neue angezündet.
+    // extras.kettenraucher: kürzere Zigaretten, öfter ziehen, sofort die nächste.
     rauchen(dt) {
+      const kette = !!this.ex.kettenraucher;
+      if (this.zigarette === undefined) { this.zigarette = KW.rand(0.2, 1); this.anzuenden = 0; this.pause = 0; }
+      if (this.pause > 0) { // Pause ohne Zigarette
+        this.pause -= dt;
+        if (this.pause <= 0) this.anzuenden = 1.2;
+        return;
+      }
+      if (this.anzuenden > 0) { // Feuerzeug an
+        this.anzuenden -= dt;
+        if (this.anzuenden <= 0) this.zigarette = 1;
+        return;
+      }
+      this.zigarette -= dt / (kette ? 18 : 45);
+      if (this.zigarette <= 0) {
+        this.zigarette = 0;
+        if (kette) this.anzuenden = 1.2; else this.pause = KW.rand(8, 25);
+        return;
+      }
       const px = Math.round(this.x), top = this.oben();
-      const gx = this.ansicht === 'vorne' ? px + 2 : px + 1, gy = top + 4;
+      const gx = this.ansicht === 'vorne' ? px + 1 + this.zigLaenge() : px + 1, gy = top + 4;
       this.rauchTimer -= dt;
       if (this.rauchTimer <= 0) {
         this.rauchTimer = KW.rand(0.3, 0.7);
         KW.partikelNeu({ x: gx, y: gy, vx: KW.rand(1, 4), vy: KW.rand(-9, -6), leben: KW.rand(1.2, 2.2), farbe: '#e8e8e8', alpha: 0.7 });
       }
       this.zugTimer -= dt;
-      if (this.zugTimer <= 0) { this.zug = 1.3; this.zugTimer = KW.rand(5, 11); }
+      if (this.zugTimer <= 0) { this.zug = 1.3; this.zugTimer = kette ? KW.rand(2, 4) : KW.rand(5, 11); }
       if (this.zug > 0) {
         this.zug -= dt;
         if (this.zug <= 0) {
@@ -285,6 +308,21 @@
           }
         }
       }
+    }
+
+    zigLaenge() { return this.zigarette > 0.66 ? 3 : this.zigarette > 0.33 ? 2 : 1; }
+
+    zigaretteMalen(ctx, px, top) {
+      if (this.anzuenden > 0) { // Feuerzeug-Flamme vor dem Mund
+        ctx.fillStyle = '#f2f2f2'; ctx.fillRect(px + 1, top + 5, 3, 1);
+        ctx.fillStyle = '#c0392b'; ctx.fillRect(px + 4, top + 6, 1, 2);
+        ctx.fillStyle = Math.random() < 0.5 ? '#ffd23a' : '#ff8a1f'; ctx.fillRect(px + 4, top + 4 - (Math.random() < 0.5 ? 1 : 0), 1, 2);
+        return;
+      }
+      if (!(this.zigarette > 0)) return;
+      const n = this.zigLaenge();
+      ctx.fillStyle = '#f2f2f2'; ctx.fillRect(px + 1, top + 5, n, 1);
+      ctx.fillStyle = this.zug > 0.4 ? '#ffd23a' : '#ff5a1a'; ctx.fillRect(px + 1 + n, top + 5, 1, 1);
     }
 
     bild() {
@@ -302,10 +340,7 @@
       const bild = this.bild(), halb = bild.width >> 1;
       ctx.drawImage(bild, px - halb, top);
       if (this.ansicht === 'vorne') {
-        if (this.ex.raucht) {
-          ctx.fillStyle = '#f2f2f2'; ctx.fillRect(px + 1, top + 5, 1, 1);
-          ctx.fillStyle = this.zug > 0.4 ? '#ffd23a' : '#ff5a1a'; ctx.fillRect(px + 2, top + 5, 1, 1);
-        }
+        if (this.ex.raucht) this.zigaretteMalen(ctx, px, top);
         if (this.ex.bier) this.flasche(ctx, px + halb, top);
       } else if (this.ex.bier) {
         this.flasche(ctx, px - halb - 1, top);

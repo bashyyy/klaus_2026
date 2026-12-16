@@ -22,6 +22,9 @@ sitzt) steckt für alle gleich in `js/welt/bewohner.js`.
 | `extras.hosentraeger` | `true` (Farbe aus der Hose) oder eigene Farbe, für Lederhose |
 | `extras.bier` | `true` (grüne Flasche) oder Flaschenfarbe, z. B. `'#6b3d14'` |
 | `extras.kraeftig` | `true`: breiterer Oberkörper mit Bauch (10 statt 8 Pixel) |
+| `extras.schlank` | schmaler Oberkörper |
+| `extras.gross` | 2 Pixel größer als die anderen |
+| `extras.kettenraucher` | (mit `raucht`) zieht ständig und zündet sofort die nächste an |
 | `extras.hut` | Farbe eines Huts mit Krempe |
 | `extras.tutu` | Farbe eines Tütüs (Ballettröckchen) |
 | `extras.sonnenbrille` | `true` (schwarz) oder Farbe der Gläser |

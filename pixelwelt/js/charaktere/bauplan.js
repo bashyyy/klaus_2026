@@ -109,7 +109,15 @@
     });
   }
   // Breite Extras (Hut mit Krempe, Tütü) brauchen ebenfalls 10 Pixel Breite.
+  // Schlank: schmaler Oberkörper (4 statt 6 Pixel), Arme näher am Körper.
+  const RUMPF_SCHLANK = ['.TTTTTT.', '.STTTtS.', '.STTTtS.', '.S.Tt.S.'];
   function figur(def, kopf, rumpf, beine) {
+    const z = figurBreite(def, kopf, (def.extras || {}).schlank ? RUMPF_SCHLANK : rumpf, beine);
+    // Groß: eine Zeile mehr Oberkörper und eine mehr Beine (18 statt 16 Pixel hoch)
+    if ((def.extras || {}).gross) { z.splice(10, 0, z[10]); z.splice(14, 0, z[14]); }
+    return z;
+  }
+  function figurBreite(def, kopf, rumpf, beine) {
     const ex = def.extras || {};
     if (!ex.kraeftig && !ex.hut && !ex.tutu) return kopf.concat(rumpf, beine);
     let z;
