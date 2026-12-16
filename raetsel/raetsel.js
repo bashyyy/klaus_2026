@@ -14,8 +14,7 @@
   // Punkte liegen auf einem gleichmäßigen Raster (Abstand 100), angelehnt an
   // Alex' Skizze. Spalte/Zeile im Kommentar.
   var PUNKTE = {
-    A: { x: 300, y: 80 },   // 0/0 Lehne oben
-    B: { x: 400, y: 180 },  // 1/1 Lehne Mitte
+    B: { x: 400, y: 180 },  // 1/1 Lehne oben
     C: { x: 500, y: 280 },  // 2/2 Sitz hinten
     D: { x: 700, y: 280 },  // 4/2 Sitz vorne
     E: { x: 600, y: 380 },  // 3/3 Kreuzung der Beine
@@ -26,9 +25,9 @@
   };
 
   // Die Kanten des Klappstuhls.
-  var LOESUNG = ['A-B', 'B-C', 'C-E', 'E-G', 'C-D', 'D-E', 'E-F', 'F-G'];
+  var LOESUNG = ['B-C', 'C-E', 'E-G', 'C-D', 'D-E', 'E-F', 'F-G'];
 
-  var VIEWBOX = { x: 240, y: 20, w: 620, h: 520 };
+  var VIEWBOX = { x: 340, y: 120, w: 520, h: 420 };
   var TREFFER_RADIUS = 48;      // wie nah der Finger an einen Punkt muss
   var FEHLER_ANZEIGE_MS = 1600; // so lange bleibt alles rot
 
