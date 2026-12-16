@@ -269,7 +269,7 @@
       L: ['X..', 'X..', 'X..', 'X..', 'XXX'],
       O: ['XXX', 'X.X', 'X.X', 'X.X', 'XXX'],
     };
-    const S = 11, W = 15, H = S + 7; // Schnüre (hängen am Ast), dann Schild 15x7
+    const S = 0, W = 15, H = S + 7; // Schild 15x7, sitzt direkt auf dem Zelt
     return KW.paint(W, H, (x, y) => {
       if (y < S) return (x === 2 || x === W - 3) ? '#5a4a3a' : null;
       const sy = y - S;
@@ -331,6 +331,85 @@
     });
   }
 
+  // ================= Bagger =================
+  function malBagger() {
+    const W = 40, H = 26;
+    const c = KW.canvas(W, H), g = c.getContext('2d');
+    const r = (farbe, x, y, w, h) => { g.fillStyle = farbe; g.fillRect(x, y, w, h); };
+    const linie = (farbe, x0, y0, x1, y1, dicke) => {
+      const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+      for (let i = 0; i <= n; i++) r(farbe, Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), dicke, dicke);
+    };
+    const GELB = '#f2b705', GELB_D = '#c99300', GELB_H = '#ffd54a';
+    // Kette
+    r('#3a3a3a', 3, 21, 22, 5); r('#3a3a3a', 2, 22, 24, 3);
+    r('#555555', 3, 21, 22, 1);
+    for (let x = 4; x < 25; x += 4) r('#7a7a7a', x, 23, 2, 1);
+    // Unterwagen + Drehkranz
+    r('#4a4a4a', 9, 19, 12, 2);
+    // Oberwagen mit Gegengewicht
+    r(GELB, 3, 11, 20, 8); r(GELB_H, 3, 11, 20, 1); r(GELB_D, 3, 17, 20, 2);
+    r('#d9a404', 1, 13, 4, 6);
+    r('#1d1d1d', 4, 15, 8, 1); // Zierstreifen
+    // Auspuff
+    r('#333333', 6, 6, 1, 5);
+    // Kabine
+    r(GELB, 13, 3, 9, 9); r(GELB_D, 13, 3, 9, 1);
+    r('#9fd3ee', 15, 4, 6, 7); r('#d8f0fb', 16, 5, 1, 3); r('#5a7f95', 15, 10, 6, 1);
+    // Ausleger, Stiel, Schaufel
+    linie(GELB_D, 21, 15, 30, 5, 3); linie(GELB, 21, 14, 30, 4, 2);
+    r('#333333', 30, 4, 2, 2);
+    linie(GELB_D, 31, 6, 35, 15, 2); linie(GELB, 30, 6, 34, 15, 1);
+    r('#555555', 32, 15, 6, 4); r('#444444', 33, 19, 5, 1);
+    r('#888888', 32, 20, 1, 1); r('#888888', 34, 20, 1, 1); r('#888888', 36, 20, 1, 1);
+    return KW.kontur(c, 0.6);
+  }
+
+  // ================= Busch =================
+  function malBusch(rx, ry, seed) {
+    const rnd = KW.rng(seed);
+    const W = rx * 2 + 2, H = ry * 2 + 2, cx = W / 2, cy = H / 2;
+    const blobs = [];
+    for (let i = 0; i < 9; i++) {
+      const a = rnd() * Math.PI * 2, d = rnd() * 0.55;
+      blobs.push({ x: cx + Math.cos(a) * rx * d, y: cy + Math.sin(a) * ry * d * 0.8, r: Math.min(rx, ry) * (0.55 + rnd() * 0.25) });
+    }
+    blobs.push({ x: cx, y: cy + ry * 0.2, r: ry * 0.9 });
+    const c = KW.paint(W, H, (x, y) => {
+      let best = null, wert = -1e9;
+      for (const b of blobs) {
+        const k = 1 - Math.hypot((x + 0.5 - b.x) * (ry / rx), y + 0.5 - b.y) / b.r;
+        if (k > 0 && b.y + k * 5 > wert) { best = b; wert = b.y + k * 5; }
+      }
+      if (!best) return null;
+      const lx = (x - best.x) / best.r, ly = (y - best.y) / best.r;
+      const l = -(lx * 0.6 + ly) * 0.8 + (KW.hash2(x, y, seed) - 0.5) * 0.5;
+      if (KW.hash2(x, y, seed + 1) < 0.02) return '#f4f1e8'; // kleine Blüten
+      if (l > 0.45) return '#7cc451';
+      if (l > 0.05) return '#4f9a3a';
+      if (l > -0.4) return '#367a2e';
+      return '#255a24';
+    });
+    KW.kontur(c, 0.62);
+    return { bild: c, ax: Math.round(cx), ay: H - 1 };
+  }
+
+  // ================= Erdhaufen =================
+  function malErdhaufen(w, h) {
+    const c = KW.paint(w, h, (x, y) => {
+      const dx = (x + 0.5 - w / 2) / (w / 2), dy = (h - y - 0.5) / h;
+      const rand = Math.pow(1 - dx * dx, 0.8) - (KW.hash2(x, 0, 18) - 0.5) * 0.15;
+      if (dy > rand) return null;
+      const r = KW.hash2(x, y, 19);
+      if (r < 0.05) return '#9a9a90'; // Steinchen
+      const l = -dx * 0.8 + (dy - 0.4) + (r - 0.5) * 0.5;
+      if (l > 0.35) return '#b08a5a';
+      if (l > -0.2) return '#8e6a42';
+      return '#6e5032';
+    });
+    return KW.kontur(c, 0.7);
+  }
+
   // ================= Hilfen =================
   function bildEntity(bild, x, y, ax, ay, z) {
     return {
@@ -341,7 +420,7 @@
 
   // ================= Aufbau der Welt =================
   O.bauen = function () {
-    const welt = { entities: [], hindernisse: [], schatten: [], trampel: [], stuehle: [], zelte: [], autos: [] };
+    const welt = { entities: [], hindernisse: [], schatten: [], trampel: [], gruben: [], stuehle: [], zelte: [], autos: [] };
     const E = welt.entities;
     const hindernis = (x0, y0, x1, y1) => welt.hindernisse.push({ x0, y0, x1, y1 });
 
@@ -389,6 +468,35 @@
     }
     welt.baum = baeume[0];
 
+    // --- Baustelle: Bagger (gelb), großer Busch (schwarz), Baugrube mit Erdhaufen (rot) ---
+    {
+      const b = malBagger();
+      const bx = 163, by = 134;
+      E.push(bildEntity(b, bx, by, 20, b.height - 1));
+      hindernis(bx - 19, by - 8, bx + 18, by + 1);
+      welt.schatten.push({ x: bx - 4, y: by, rx: 16, ry: 3 });
+    }
+    {
+      const b = malBusch(15, 10, 31);
+      const bx = 258, by = 161;
+      E.push(bildEntity(b.bild, bx, by, b.ax, b.ay));
+      hindernis(bx - 13, by - 7, bx + 13, by + 1);
+      welt.schatten.push({ x: bx + 3, y: by - 1, rx: 15, ry: 4 });
+    }
+    {
+      const gr = { x: 260, y: 104, rx: 20, ry: 10 };
+      welt.gruben.push(gr);
+      hindernis(gr.x - gr.rx - 1, gr.y - gr.ry - 1, gr.x + gr.rx + 1, gr.y + gr.ry + 1);
+      const h = malErdhaufen(20, 10);
+      const hx = 230, hy = 108;
+      E.push(bildEntity(h, hx, hy, 10, h.height - 1));
+      hindernis(hx - 10, hy - 5, hx + 10, hy + 1);
+      const h2 = malErdhaufen(12, 6);
+      E.push(bildEntity(h2, 222, 114, 6, h2.height - 1));
+      welt.schatten.push({ x: hx + 2, y: hy, rx: 12, ry: 2.5 });
+      welt.baustelle = { x: 245, y: 120 };
+    }
+
     // --- Zelte (schwarze Kreise) ---
     const zelte = [
       { x: 255, y: 183, z: tunnelzelt('#2f6fb3', 13, 10, 22) },
@@ -425,16 +533,16 @@
       welt.holz = { x: hx, y: hy + 9 };
     }
 
-    // --- Klo-Stehzelt rechts unter dem Baum, mit Schild ---
+    // --- Klo-Stehzelt rechts unter dem Baum, Schild obendrauf ---
     {
       const k = malKlozelt();
       const schild = malKloSchild();
-      const kx = 238, ky = 187;
+      const kx = 232, ky = 178; // rechts vom Stamm, gleicher Abstand wie der Holzstapel links
       E.push({
         z: ky,
         malen(ctx) {
           ctx.drawImage(k.bild, kx - k.ax, ky - k.ay);
-          ctx.drawImage(schild, kx - 5, ky - k.ay - schild.height + 1);
+          ctx.drawImage(schild, kx - 5, ky - k.ay - schild.height + 2);
         },
       });
       hindernis(kx - k.ax, ky - 5, kx - k.ax + k.bild.width, ky + 1);

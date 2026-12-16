@@ -9,7 +9,7 @@
   KW.W = 480;
   KW.H = 300;
   // Sichtbarer Ausschnitt (Kamera): auf den bemalten Bereich der Skizze gezoomt.
-  KW.SICHT = { x: 56, y: 66, w: 360, h: 203 };
+  KW.SICHT = { x: 16, y: 66, w: 360, h: 203 };
 
   KW.canvas = function (w, h) {
     const c = document.createElement('canvas');

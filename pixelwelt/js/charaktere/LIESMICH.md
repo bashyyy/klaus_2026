@@ -35,7 +35,7 @@ sitzt) steckt für alle gleich in `js/welt/bewohner.js`.
 | `sprechen.pause` | `[min, max]` Sekunden zwischen zwei Sätzen (Standard `[8, 20]`) |
 | `sprechen.dauer` | Sekunden, die eine Sprechblase sichtbar bleibt (Standard `3.5`) |
 | `tempo` | Pixel pro Sekunde beim Gehen (10 = gemütlich, 20 = flott) |
-| `vorlieben` | Wie gern jemand wohin geht: `stuhl`, `feuer`, `zelt`, `auto`, `ufer`, `baum`, `holz`, `klo`, `baden` (zieht sich am Ufer aus und schwimmt eine Runde; Standard 0), `wohnwagen`, `wiese` |
+| `vorlieben` | Wie gern jemand wohin geht: `stuhl`, `feuer`, `zelt`, `auto`, `ufer`, `baum`, `holz`, `klo` (geht rein, beim Rauskommen Duftwolke), `baugrube` (pinkelt hinein), `baden` (zieht sich am Ufer aus und schwimmt eine Runde; Standard 0), `wohnwagen`, `wiese` |
 
 ## Beispiel
 

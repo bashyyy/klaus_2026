@@ -12,7 +12,7 @@
   ctx.imageSmoothingEnabled = false;
 
   const welt = KW.Objekte.bauen();
-  const hintergrund = G.malen({ schatten: welt.schatten, trampel: welt.trampel });
+  const hintergrund = G.malen({ schatten: welt.schatten, trampel: welt.trampel, gruben: welt.gruben });
 
   welt.wege = new KW.Wege((x, y) => {
     if (x < S.x + 6 || x > S.x + S.w - 6 || y < S.y + 18 || y > S.y + S.h - 4) return true;
@@ -23,6 +23,7 @@
   });
 
   const leute = KW.Charaktere.liste.map((def) => new KW.Bewohner(def, welt));
+  const verkehr = new KW.Verkehr();
 
   // ---------- Wasser: Wellen und Enten ----------
   const wellen = [];
@@ -123,6 +124,7 @@
     t += dt;
 
     for (const p of leute) p.update(dt);
+    verkehr.update(dt);
     wellenUpdate(dt);
     entenUpdate(dt, t);
     feuerUpdate(dt);
@@ -132,7 +134,7 @@
     ctx.drawImage(hintergrund, 0, 0);
     wellenMalen();
     entenMalen(t);
-    const alles = welt.entities.concat(leute).sort((a, b) => a.z - b.z);
+    const alles = welt.entities.concat(leute, verkehr.fahrzeuge).sort((a, b) => a.z - b.z);
     for (const e of alles) e.malen(ctx, t);
     feuerSchein(t);
     KW.partikelMalen(ctx);

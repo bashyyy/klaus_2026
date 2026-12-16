@@ -6,7 +6,7 @@
   const KW = window.KW;
   const G = KW.Gelaende;
 
-  const STANDARD_VORLIEBEN = { stuhl: 2, feuer: 2, zelt: 1, auto: 1, ufer: 1, baum: 1, holz: 1, klo: 1, wohnwagen: 1, wiese: 2 };
+  const STANDARD_VORLIEBEN = { stuhl: 2, feuer: 2, zelt: 1, auto: 1, ufer: 1, baum: 1, holz: 1, klo: 1, baugrube: 1, wohnwagen: 1, wiese: 2 };
   const GEHEN = ['gehen1', 'stehen', 'gehen2', 'stehen'];
 
   function gewichtetWaehlen(gewichte) {
@@ -63,8 +63,15 @@
           z = { x: welt.holz.x + j(6), y: welt.holz.y + j(1), dauer: KW.rand(3, 8), blickZu: { x: welt.holz.x, y: welt.holz.y - 15 } };
           break;
         case 'klo':
-          z = { x: welt.klo.x + j(2), y: welt.klo.y, dauer: KW.rand(2, 5), blickZu: { x: welt.klo.x, y: welt.klo.y - 15 } };
+          // bis vor die Tür, dann rein (unsichtbar), beim Rauskommen Duftwolke
+          z = { x: welt.klo.x, y: welt.klo.y - 4, dauer: KW.rand(4, 9), klo: true };
           break;
+        case 'baugrube': {
+          // an den Südrand der Baugrube, mit dem Rücken zum Betrachter
+          const gr = welt.gruben[0];
+          z = { x: gr.x + j(gr.rx * 0.6), y: gr.y + gr.ry + 4, dauer: KW.rand(4, 7), pinkeln: true };
+          break;
+        }
         case 'wohnwagen':
           z = { x: welt.wohnwagen.x + j(3), y: welt.wohnwagen.y, dauer: KW.rand(3, 8), blickZu: { x: welt.wohnwagen.x, y: welt.wohnwagen.y - 10 } };
           break;
@@ -73,6 +80,19 @@
       }
     }
     return frei(z) ? z : Object.assign(KW.zufallsPunkt(welt), { dauer: 2 });
+  };
+
+  // Comic-Duftwolke: grünliche Schwaden, die wabernd aufsteigen, plus Fliegen
+  KW.duftwolke = function (x, y) {
+    for (let i = 0; i < 26; i++) {
+      KW.partikelNeu({
+        x: x + KW.rand(-6, 6), y: y + KW.rand(-2, 6), vx: KW.rand(-5, 5), vy: KW.rand(-7, -2),
+        leben: KW.rand(1.8, 3.2), farbe: KW.pick(['#9acd32', '#b5d94a', '#7fae2a', '#c8e06a']), alpha: 0.75, groesse: 1, wachsen: 2, wind: KW.rand(-2, 2),
+      });
+    }
+    for (let i = 0; i < 4; i++) {
+      KW.partikelNeu({ x: x + KW.rand(-5, 5), y: y + KW.rand(-4, 4), vx: KW.rand(-12, 12), vy: KW.rand(-10, 4), leben: KW.rand(2.5, 4), farbe: '#1d1d1d', alpha: 1, wind: KW.rand(-20, 20) });
+    }
   };
 
   KW.zufallsPunkt = function (welt) {
@@ -150,6 +170,17 @@
 
     ankommen() {
       const z = this.ziel;
+      if (z.klo) {
+        this.zustand = 'klo';
+        this.timer = z.dauer;
+        return;
+      }
+      if (z.pinkeln) {
+        this.zustand = 'pinkeln';
+        this.timer = z.dauer;
+        this.ansicht = 'hinten';
+        return;
+      }
       if (z.baden) {
         this.zustand = 'baden';
         this.badPhase = 'rein';
@@ -174,7 +205,19 @@
 
     update(dt) {
       this.anim += dt;
-      if (this.zustand === 'baden') {
+      if (this.zustand === 'klo') {
+        this.timer -= dt;
+        if (this.timer <= 0) { // raus und Duftwolke
+          this.zustand = 'warten';
+          this.timer = KW.rand(1.5, 3);
+          this.ansicht = 'vorne'; this.blick = 'C';
+          this.y += 4;
+          KW.duftwolke(this.welt.klo.x, this.welt.klo.y - 14);
+        }
+      } else if (this.zustand === 'pinkeln') {
+        this.timer -= dt;
+        if (this.timer <= 0) { this.zustand = 'warten'; this.timer = 0.5; this.ansicht = 'vorne'; }
+      } else if (this.zustand === 'baden') {
         this.badenUpdate(dt);
       } else if (this.zustand === 'gehen') {
         let rest = this.tempo * dt;
@@ -232,6 +275,28 @@
         const y = Math.max(90, Math.min(178, this.y + KW.rand(-10, 10)));
         const l = G.uferL(y), r = G.uferR(y);
         this.badZiel = { x: KW.rand(l + 8, Math.min(r - 8, l + 40)), y };
+      }
+    }
+
+    // Gelber Strahl in die Baugrube (Figur steht mit dem Rücken zu uns)
+    strahlMalen(ctx) {
+      const px = Math.round(this.x), py = Math.round(this.y);
+      const h = this.bilder.vorne.C.stehen.height;
+      const sx = px + 2, sy = py - Math.round(h * 0.42);
+      const t = this.anim * 14;
+      const an = Math.min(1, (this.ziel.dauer - this.timer) * 2) * Math.min(1, this.timer * 2); // an/aus
+      const n = Math.round(12 * an);
+      // Bogen seitlich nach oben in die Grube
+      for (let i = 1; i <= n; i++) {
+        if ((i + Math.floor(t)) % 4 === 0) continue; // fließt
+        const x = sx + Math.round(i * 0.7);
+        const y = sy - Math.round(i * 1.6 - i * i * 0.11 + Math.sin(t * 0.7) * 0.4);
+        ctx.fillStyle = i % 2 ? '#f4d03f' : '#e8b923';
+        ctx.fillRect(x, y, 1, 1);
+      }
+      if (n >= 12 && Math.floor(t) % 2) { // Spritzer
+        ctx.fillStyle = '#f7e07a';
+        ctx.fillRect(sx + 8, sy - 5, 1, 1); ctx.fillRect(sx + 10, sy - 4, 1, 1);
       }
     }
 
@@ -331,6 +396,7 @@
     }
 
     malen(ctx) {
+      if (this.zustand === 'klo') return; // sitzt drin
       if (this.imWasser()) { this.malenBaden(ctx); return; }
       const px = Math.round(this.x), top = this.oben();
       if (!this.sitz) {
@@ -345,6 +411,7 @@
       } else if (this.ex.bier) {
         this.flasche(ctx, px - halb - 1, top);
       }
+      if (this.zustand === 'pinkeln') this.strahlMalen(ctx);
     }
 
     // Bierflasche in der Hand; extras.bier: true (grün) oder eine Farbe, z. B. '#6b3d14' (braun)
