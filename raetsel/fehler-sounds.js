@@ -74,11 +74,25 @@ window.FehlerSounds = (function () {
     [659, 784, 1047, 1319].forEach(function (f, i) { ton(c, 'square', f, f, 0.6 + i * L, L * 0.9, 0.12); });
     // Wirbel zwischen G6 und C7 – wie ein Glitzern
     for (var i = 0; i < 8; i++) ton(c, 'triangle', i % 2 ? 2093 : 1568, i % 2 ? 2093 : 1568, 1.15 + i * 0.06, 0.06, 0.08);
-    // Schlussakkord C-Dur, lang gehalten
-    var t0 = 1.7;
-    [523, 659, 784, 1047].forEach(function (f) { ton(c, 'square', f, f, t0, 1.3, 0.07); });
-    ton(c, 'triangle', 262, 262, t0, 1.3, 0.2);
-    ton(c, 'triangle', 131, 131, t0, 1.3, 0.2);
+    // Schlussakkord C-Dur: leise, weich eingeblendet und langsam ausklingend
+    var t0 = 1.55;
+    [523, 659, 784].forEach(function (f) { weich(c, 'triangle', f, t0, 1.8, 0.1); });
+    weich(c, 'square', 1047, t0, 1.8, 0.025);
+    weich(c, 'triangle', 131, t0, 1.8, 0.12);
+  }
+
+  // Ton mit sanftem Einblenden und langem, natürlichem Ausklingen.
+  function weich(c, typ, f, start, dauer, laut) {
+    var o = c.createOscillator(), g = c.createGain(), t = c.currentTime + start;
+    o.type = typ;
+    o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(laut, t + 0.25);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dauer);
+    o.connect(g);
+    g.connect(c.destination);
+    o.start(t);
+    o.stop(t + dauer + 0.02);
   }
 
   function nachEntsperren(fn) {
