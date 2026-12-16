@@ -771,7 +771,7 @@
 
     // --- Zelte (schwarze Kreise) ---
     const zelte = [
-      { x: 255, y: 183, z: tunnelzelt('#2f6fb3', 13, 10, 15) }, // 2/3 der früheren Länge
+      { x: 273, y: 183, z: tunnelzelt('#2f6fb3', 13, 10, 15) }, // 2/3 der früheren Länge, ähnlich weit vom Ufer wie die anderen Zelte
       { x: 251, y: 197, z: giebelzelt('#3f8f5a', 21, 13, 10) }, // näher am blauen Zelt
       { x: 219, y: 238, z: kuppelzelt('#e07b2a', null, 23, 12, 6) }, // näher am roten Zelt
       { x: 207, y: 250, z: kuppelzelt('#c0392b', '#9aa3ab', 21, 11, 6) },
