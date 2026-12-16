@@ -6,5 +6,5 @@ KW.Charaktere.anmelden({
   frisur: 'kurz',
   extras: { schlank: true, gross: true, oberkoerperfrei: true, kurzeHose: true, raucht: true, bier: '#6b3d14' },
   tempo: 17,
-  vorlieben: { feuer: 2, stuhl: 2, auto: 2, ufer: 1, holz: 1 },
+  vorlieben: { feuer: 2, stuhl: 2, auto: 2, ufer: 1 },
 });
