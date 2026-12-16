@@ -15,6 +15,8 @@
       <p class="hinweis">Hinweise bei Verzweiflung bitte bei deinen Neffen anfragen</p>
       <p class="hinweis zaehler">Fehlversuche: <span id="fehlversuche">0</span></p>
       <button type="button" id="anleitung-knopf" class="anleitung-knopf" aria-controls="anleitung" aria-expanded="true">Anleitung</button>
+      <br>
+      <button type="button" id="hinweise-knopf" class="anleitung-knopf hinweise-knopf" aria-controls="hinweise" aria-expanded="false">Hinweise</button>
     </header>
 
     <div class="feld">
@@ -39,6 +41,25 @@
         <li><strong>Vorsicht, Finten!</strong> Genau <strong>2 der 9 Punkte</strong> sind falsche Fährten und bleiben am Ende völlig unberührt.</li>
       </ul>
       <p class="anleitung-tipp">Tippen zum Schließen</p>
+    </div>
+  </div>
+
+  <div id="hinweise" class="anleitung hinweise" role="dialog" aria-modal="true" aria-labelledby="hinweise-titel">
+    <div class="anleitung-karte">
+      <h2 id="hinweise-titel">Hilfestellungs-Tipps</h2>
+      <p class="anleitung-lead">(Nur lesen, wenn du festhängst!)</p>
+      <div id="tipp-liste" class="tipp-liste"></div>
+      <div class="hinweise-fuss">
+        <button type="button" id="hinweise-zurueck" class="anleitung-knopf">Zurück</button>
+      </div>
+
+      <div id="tipp-frage" class="tipp-frage" hidden>
+        <p>Wirklich einen Tipp anzeigen lassen?</p>
+        <div class="tipp-frage-knoepfe">
+          <button type="button" id="tipp-ja" class="ja-knopf">Ja</button>
+          <button type="button" id="tipp-nein" class="nein-knopf">Nein</button>
+        </div>
+      </div>
     </div>
   </div>
 
