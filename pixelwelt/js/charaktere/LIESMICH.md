@@ -1,15 +1,16 @@
 # Charaktere
 
-Jede Figur liegt in einer eigenen Datei (`rudi.js`, `sven.js`, …). Der gemeinsame
+Jede Figur liegt in einer eigenen Datei (z. B. `klaus.js`). Der gemeinsame
 Bauplan (`bauplan.js`) macht daraus die Bilder fürs Stehen, Gehen und Sitzen,
 von vorne und von hinten. Das Verhalten (wohin jemand läuft, wie lange er
 sitzt) steckt für alle gleich in `js/welt/bewohner.js`.
 
 ## Neue Figur anlegen
 
-1. Datei kopieren, z. B. `rudi.js` → `klaus.js`, Werte anpassen.
-2. In `pixelwelt/index.html` eine Zeile ergänzen:
-   `<script src="js/charaktere/klaus.js"></script>`
+1. Neue Datei anlegen, z. B. `klaus.js` (Beispiel unten). Dateinamen nie mit `_` beginnen
+   lassen, sonst liefert GitHub Pages sie nicht aus.
+2. In der Startseite `index.html` (im Hauptordner) eine Zeile ergänzen:
+   `<script src="pixelwelt/js/charaktere/klaus.js"></script>`
 
 ## Was man einstellen kann
 
@@ -18,9 +19,39 @@ sitzt) steckt für alle gleich in `js/welt/bewohner.js`.
 | `farben.haut / haare / bart / shirt / hose / schuhe` | Farben als Hex-Code |
 | `frisur` | `kurz`, `lang`, `glatze`, `iro`, `locken` |
 | `extras.kappe` | Farbe der Kappe, oder weglassen |
-| `extras.sonnenbrille`, `bart`, `raucht`, `bier`, `oberkoerperfrei`, `kurzeHose` | `true` / weglassen |
+| `extras.hosentraeger` | `true` (Farbe aus der Hose) oder eigene Farbe, für Lederhose |
+| `extras.bier` | `true` (grüne Flasche) oder Flaschenfarbe, z. B. `'#6b3d14'` |
+| `extras.kraeftig` | `true`: breiterer Oberkörper mit Bauch (10 statt 8 Pixel) |
+| `extras.schlank` | schmaler Oberkörper |
+| `extras.gross` | 2 Pixel größer als die anderen |
+| `extras.kettenraucher` | (mit `raucht`) zieht ständig und zündet sofort die nächste an |
+| `extras.hut` | Farbe eines Huts mit Krempe |
+| `extras.tutu` | Farbe eines Tütüs (Ballettröckchen) |
+| `extras.sonnenbrille` | `true` (schwarz) oder Farbe der Gläser |
+| `extras.brille` | normale Brille: `true` oder Farbe des Gestells |
+| `extras.bart`, `schnurrbart`, `raucht`, `oberkoerperfrei`, `kurzeHose` | `true` / weglassen |
+| `name` | Nur zum Wiederfinden im Code, wird nie angezeigt |
+| `saetze` | Liste von Sätzen; ab und zu erscheint einer kurz als Sprechblase über der Figur |
+| `sprechen.pause` | `[min, max]` Sekunden zwischen zwei Sätzen (Standard `[8, 20]`) |
+| `sprechen.dauer` | Sekunden, die eine Sprechblase sichtbar bleibt (Standard `3.5`) |
 | `tempo` | Pixel pro Sekunde beim Gehen (10 = gemütlich, 20 = flott) |
-| `vorlieben` | Wie gern jemand wohin geht: `stuhl`, `feuer`, `zelt`, `auto`, `ufer`, `baum`, `holz`, `klo`, `wohnwagen`, `wiese` |
+| `vorlieben` | Wie gern jemand wohin geht: `stuhl`, `feuer`, `zelt`, `auto`, `ufer`, `baum`, `holz`, `klo` (geht rein, beim Rauskommen Duftwolke), `baugrube` (pinkelt hinein), `baden` (zieht sich am Ufer aus und schwimmt eine Runde; Standard 0), `wohnwagen`, `wiese` |
+
+## Beispiel
+
+```js
+// Klaus – Gastgeber, Kappe, Sonnenbrille
+KW.Charaktere.anmelden({
+  name: 'Klaus',
+  farben: { haut: '#e8b48a', haare: '#5a3a22', shirt: '#c0392b', hose: '#33415c', schuhe: '#2b2b2b' },
+  frisur: 'kurz',
+  extras: { kappe: '#222222', sonnenbrille: true, bier: true },
+  tempo: 15,
+  vorlieben: { stuhl: 3, feuer: 2 },
+  saetze: ['Prost!', 'Wer holt Holz?'],
+  sprechen: { pause: [10, 25], dauer: 4 },
+});
+```
 
 ## Komplett eigenes Aussehen
 

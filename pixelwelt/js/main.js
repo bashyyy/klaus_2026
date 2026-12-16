@@ -12,7 +12,7 @@
   ctx.imageSmoothingEnabled = false;
 
   const welt = KW.Objekte.bauen();
-  const hintergrund = G.malen({ schatten: welt.schatten, trampel: welt.trampel });
+  const hintergrund = G.malen({ schatten: welt.schatten, trampel: welt.trampel, gruben: welt.gruben });
 
   welt.wege = new KW.Wege((x, y) => {
     if (x < S.x + 6 || x > S.x + S.w - 6 || y < S.y + 18 || y > S.y + S.h - 4) return true;
@@ -23,6 +23,7 @@
   });
 
   const leute = KW.Charaktere.liste.map((def) => new KW.Bewohner(def, welt));
+  const verkehr = new KW.Verkehr();
 
   // ---------- Wasser: Wellen und Enten ----------
   const wellen = [];
@@ -88,6 +89,33 @@
     ctx.restore();
   }
 
+  // ---------- Sprechblasen (HTML über dem Canvas, damit der Text scharf bleibt) ----------
+  const blasenEbene = document.getElementById('blasen');
+  function blasenMalen() {
+    const r = leinwand.getBoundingClientRect();
+    const skala = Math.max(r.width / S.w, r.height / S.h); // wie object-fit: cover
+    blasenEbene.style.fontSize = Math.max(12, Math.min(22, skala * 3.6)) + 'px';
+    const ox = r.left + (r.width - S.w * skala) / 2, oy = r.top + (r.height - S.h * skala) / 2;
+    for (const p of leute) {
+      if (!p.blase) {
+        if (p.blasenDiv) p.blasenDiv.style.display = 'none';
+        continue;
+      }
+      if (!p.blasenDiv) {
+        p.blasenDiv = document.createElement('div');
+        p.blasenDiv.className = 'blase';
+        blasenEbene.appendChild(p.blasenDiv);
+      }
+      const d = p.blasenDiv;
+      if (d.textContent !== p.blase.text) d.textContent = p.blase.text;
+      d.style.display = 'block';
+      d.style.opacity = Math.min(1, p.blase.rest * 3, (p.sprechDauer - p.blase.rest) * 6);
+      const kopfY = p.kopfY();
+      d.style.left = ox + (p.x - S.x) * skala + 'px';
+      d.style.top = Math.max(oy + (kopfY - S.y) * skala, d.offsetHeight + 14) + 'px'; // nie über den oberen Rand
+    }
+  }
+
   // ---------- Schleife ----------
   let zuletzt = performance.now(), t = 0;
   function bild(jetzt) {
@@ -96,6 +124,7 @@
     t += dt;
 
     for (const p of leute) p.update(dt);
+    verkehr.update(dt);
     wellenUpdate(dt);
     entenUpdate(dt, t);
     feuerUpdate(dt);
@@ -105,10 +134,11 @@
     ctx.drawImage(hintergrund, 0, 0);
     wellenMalen();
     entenMalen(t);
-    const alles = welt.entities.concat(leute).sort((a, b) => a.z - b.z);
+    const alles = welt.entities.concat(leute, verkehr.fahrzeuge).sort((a, b) => a.z - b.z);
     for (const e of alles) e.malen(ctx, t);
     feuerSchein(t);
     KW.partikelMalen(ctx);
+    blasenMalen();
 
     requestAnimationFrame(bild);
   }

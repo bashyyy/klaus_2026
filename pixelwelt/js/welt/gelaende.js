@@ -26,8 +26,8 @@
 
   // Straße + Bahn laufen schräg am linken Rand (Steigung wie in der Skizze).
   const S = -0.36;
-  G.strasseL = (y) => 70 + S * (y - 10);
-  G.strasseR = (y) => 88 + S * (y - 10);
+  G.strasseL = (y) => 92 + S * (y - 10);
+  G.strasseR = (y) => 110 + S * (y - 10);
   G.bahnR = (y) => 160 + S * (y - 10);
   G.heckeR = (y) => G.bahnR(y) + 7 + Math.floor(KW.noise2(0.5, y * 0.25, 8) * 3);
   const QUER = Math.sqrt(1 + S * S); // horizontaler Abstand -> senkrechter Abstand
@@ -80,10 +80,10 @@
     const entlang = (S * x + y) / QUER;
     const r = KW.hash2(x, y, 5);
     let col = r < 0.25 ? '#958f86' : r < 0.5 ? '#a39d94' : r < 0.75 ? '#aea89e' : '#8a847b';
-    for (const c of [20, 46]) {
+    for (const c of [14, 33]) {
       if (Math.abs(quer - c) <= 6.5 && ((entlang % 5) + 5) % 5 < 2) col = r < 0.5 ? '#6e4c2e' : '#5f4127';
     }
-    for (const c of [20, 46]) {
+    for (const c of [14, 33]) {
       for (const sch of [c - 3.5, c + 3.5]) {
         const d = quer - sch;
         if (Math.abs(d) < 0.7) col = '#d9dde2';
@@ -125,6 +125,20 @@
     return r < 0.4 ? '#a88b5a' : r < 0.8 ? '#b89b68' : '#9c7f50';
   }
 
+  // Baugrube: ausgehobenes Rechteck mit runden Ecken, Nordwand im Schatten
+  function grube(x, y, g) {
+    const dx = (x - g.x) / g.rx, dy = (y - g.y) / g.ry;
+    const e = dx ** 4 + dy ** 4 + (KW.noise2(x * 0.4, y * 0.4, 15) - 0.5) * 0.25;
+    if (e > 1.45) return null;
+    const r = KW.hash2(x, y, 16);
+    if (e > 1) return r < 0.5 ? '#a88b5a' : '#b89b68'; // aufgewühlter Rand
+    const vonOben = y - (g.y - g.ry * Math.pow(Math.max(0, 1 - dx ** 4), 0.25));
+    if (vonOben < 4) return r < 0.5 ? '#4e3622' : '#5a3f27'; // Wand im Schatten
+    if (vonOben < 5) return '#6a4a2e';
+    if (Math.hypot((x - g.x - g.rx * 0.35) / 5, (y - g.y - g.ry * 0.3) / 2.2) + (KW.noise2(x * 0.5, y * 0.5, 17) - 0.5) * 0.6 < 1) return KW.hash2(x, y, 20) < 0.2 ? '#8fb3c4' : '#5f7f8f'; // kleine Pfütze
+    return r < 0.33 ? '#7a5a3a' : r < 0.66 ? '#86643f' : '#6f5034';
+  }
+
   function farbe(x, y, opt) {
     if (x < G.strasseL(y)) return gras(x, y, 0.9);
     if (x < G.strasseR(y)) return strasse(x, y, x - G.strasseL(y));
@@ -137,6 +151,10 @@
     if (dw < 3.5) {
       const w = weg(x, y, dw);
       if (w) return w;
+    }
+    for (const gr of opt.gruben || []) {
+      const v = grube(x, y, gr);
+      if (v) return v;
     }
     for (const t of opt.trampel) {
       const ex = (x - t.x) / t.rx, ey = (y - t.y) / t.ry;

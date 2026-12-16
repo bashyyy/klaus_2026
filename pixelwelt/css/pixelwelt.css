@@ -14,3 +14,65 @@ html, body {
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
+
+#blasen {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.blase {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 10px));
+  max-width: 16em;
+  width: max-content;
+  padding: 5px 9px;
+  background: #fffdf5;
+  color: #1d1d1d;
+  border: 3px solid #1d1d1d;
+  font: bold 1em/1.25 "Courier New", ui-monospace, monospace;
+  text-align: center;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.25);
+  image-rendering: pixelated;
+}
+
+.blase::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -11px;
+  margin-left: -6px;
+  border: 6px solid transparent;
+  border-top: 8px solid #1d1d1d;
+  border-bottom: 0;
+}
+
+/* Knopf oben: führt zum Rätsel */
+.raetsel-knopf {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  padding: 10px 20px;
+  background: #c0392b;
+  color: #fffdf5;
+  border: 3px solid #1d1d1d;
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.35);
+  font: bold 18px/1.2 "Courier New", ui-monospace, monospace;
+  letter-spacing: 0.5px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.raetsel-knopf:hover,
+.raetsel-knopf:focus-visible {
+  background: #e04a3a;
+  outline: none;
+}
+
+.raetsel-knopf:active {
+  transform: translate(calc(-50% + 2px), 2px);
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35);
+}

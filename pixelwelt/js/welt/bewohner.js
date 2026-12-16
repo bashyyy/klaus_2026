@@ -6,7 +6,7 @@
   const KW = window.KW;
   const G = KW.Gelaende;
 
-  const STANDARD_VORLIEBEN = { stuhl: 2, feuer: 2, zelt: 1, auto: 1, ufer: 1, baum: 1, holz: 1, klo: 1, wohnwagen: 1, wiese: 2 };
+  const STANDARD_VORLIEBEN = { stuhl: 2, feuer: 2, zelt: 1, auto: 1, ufer: 1, baum: 1, holz: 1, klo: 1, baugrube: 1, wohnwagen: 1, wiese: 2 };
   const GEHEN = ['gehen1', 'stehen', 'gehen2', 'stehen'];
 
   function gewichtetWaehlen(gewichte) {
@@ -45,6 +45,11 @@
           z = { x: a.x + j(8), y: a.y + 5, dauer: KW.rand(3, 7), blickZu: { x: a.x, y: a.y - 10 } };
           break;
         }
+        case 'baden': {
+          // bis direkt ans Wasser; dort Kleider ablegen und rein
+          const y = KW.rand(100, 172);
+          return { x: G.uferL(y) - 1, y, dauer: KW.rand(10, 20), baden: true };
+        }
         case 'ufer': {
           const y = KW.rand(100, 175);
           const x = G.uferL(y) - 7;
@@ -58,8 +63,15 @@
           z = { x: welt.holz.x + j(6), y: welt.holz.y + j(1), dauer: KW.rand(3, 8), blickZu: { x: welt.holz.x, y: welt.holz.y - 15 } };
           break;
         case 'klo':
-          z = { x: welt.klo.x + j(2), y: welt.klo.y, dauer: KW.rand(2, 5), blickZu: { x: welt.klo.x, y: welt.klo.y - 15 } };
+          // bis vor die Tür, dann rein (unsichtbar), beim Rauskommen Duftwolke
+          z = { x: welt.klo.x, y: welt.klo.y - 4, dauer: KW.rand(4, 9), klo: true };
           break;
+        case 'baugrube': {
+          // an den Südrand der Baugrube, mit dem Rücken zum Betrachter
+          const gr = welt.gruben[0];
+          z = { x: gr.x + j(gr.rx * 0.6), y: gr.y + gr.ry + 4, dauer: KW.rand(4, 7), pinkeln: true };
+          break;
+        }
         case 'wohnwagen':
           z = { x: welt.wohnwagen.x + j(3), y: welt.wohnwagen.y, dauer: KW.rand(3, 8), blickZu: { x: welt.wohnwagen.x, y: welt.wohnwagen.y - 10 } };
           break;
@@ -68,6 +80,19 @@
       }
     }
     return frei(z) ? z : Object.assign(KW.zufallsPunkt(welt), { dauer: 2 });
+  };
+
+  // Comic-Duftwolke: grünliche Schwaden, die wabernd aufsteigen, plus Fliegen
+  KW.duftwolke = function (x, y) {
+    for (let i = 0; i < 26; i++) {
+      KW.partikelNeu({
+        x: x + KW.rand(-6, 6), y: y + KW.rand(-2, 6), vx: KW.rand(-5, 5), vy: KW.rand(-7, -2),
+        leben: KW.rand(1.8, 3.2), farbe: KW.pick(['#9acd32', '#b5d94a', '#7fae2a', '#c8e06a']), alpha: 0.75, groesse: 1, wachsen: 2, wind: KW.rand(-2, 2),
+      });
+    }
+    for (let i = 0; i < 4; i++) {
+      KW.partikelNeu({ x: x + KW.rand(-5, 5), y: y + KW.rand(-4, 4), vx: KW.rand(-12, 12), vy: KW.rand(-10, 4), leben: KW.rand(2.5, 4), farbe: '#1d1d1d', alpha: 1, wind: KW.rand(-20, 20) });
+    }
   };
 
   KW.zufallsPunkt = function (welt) {
@@ -99,6 +124,30 @@
       this.zugTimer = KW.rand(2, 8);
       this.zug = 0;
       this.sitz = null;
+      // Sprechen: def.saetze = ['...', ...]; ab und zu erscheint einer kurz als Sprechblase
+      this.saetze = def.saetze || [];
+      const sp = def.sprechen || {};
+      this.sprechPause = sp.pause || [8, 20];   // Sekunden zwischen zwei Sätzen
+      this.sprechDauer = sp.dauer || 3.5;       // Sekunden, die eine Blase sichtbar bleibt
+      this.sprechTimer = KW.rand(2, this.sprechPause[1]);
+      this.blase = null;                        // { text, rest }
+    }
+
+    sprechenUpdate(dt) {
+      if (this.blase) {
+        this.blase.rest -= dt;
+        if (this.blase.rest <= 0) this.blase = null;
+        return;
+      }
+      if (!this.saetze.length) return;
+      this.sprechTimer -= dt;
+      if (this.sprechTimer <= 0) {
+        this.sprechTimer = KW.rand(this.sprechPause[0], this.sprechPause[1]);
+        let text = KW.pick(this.saetze);
+        if (this.saetze.length > 1) while (text === this.letzterSatz) text = KW.pick(this.saetze);
+        this.letzterSatz = text;
+        this.blase = { text, rest: this.sprechDauer };
+      }
     }
 
     schauen(ziel) {
@@ -121,6 +170,25 @@
 
     ankommen() {
       const z = this.ziel;
+      if (z.klo) {
+        this.zustand = 'klo';
+        this.timer = z.dauer;
+        return;
+      }
+      if (z.pinkeln) {
+        this.zustand = 'pinkeln';
+        this.timer = z.dauer;
+        this.ansicht = 'hinten';
+        return;
+      }
+      if (z.baden) {
+        this.zustand = 'baden';
+        this.badPhase = 'rein';
+        this.kleider = { x: Math.round(this.x) - 5, y: Math.round(this.y) };
+        this.badZiel = { x: G.uferL(this.y) + KW.rand(9, 14), y: this.y + KW.rand(-3, 3) };
+        this.timer = z.dauer;
+        return;
+      }
       this.zustand = 'warten';
       this.timer = z.dauer;
       if (z.stuhl) {
@@ -137,7 +205,21 @@
 
     update(dt) {
       this.anim += dt;
-      if (this.zustand === 'gehen') {
+      if (this.zustand === 'klo') {
+        this.timer -= dt;
+        if (this.timer <= 0) { // raus und Duftwolke
+          this.zustand = 'warten';
+          this.timer = KW.rand(1.5, 3);
+          this.ansicht = 'vorne'; this.blick = 'C';
+          this.y += 4;
+          KW.duftwolke(this.welt.klo.x, this.welt.klo.y - 14);
+        }
+      } else if (this.zustand === 'pinkeln') {
+        this.timer -= dt;
+        if (this.timer <= 0) { this.zustand = 'warten'; this.timer = 0.5; this.ansicht = 'vorne'; }
+      } else if (this.zustand === 'baden') {
+        this.badenUpdate(dt);
+      } else if (this.zustand === 'gehen') {
         let rest = this.tempo * dt;
         while (rest > 0 && this.pfad.length) {
           const p = this.pfad[0];
@@ -162,21 +244,127 @@
         }
       }
       this.z = this.sitz ? this.sitz.y + 0.5 : this.y;
-      if (this.ex.raucht) this.rauchen(dt);
+      if (this.ex.raucht && !this.imWasser()) this.rauchen(dt);
+      this.sprechenUpdate(dt);
     }
 
-    oben() { return Math.round(this.sitz ? this.sitz.y - 17 : this.y - 16); }
+    // Baden: rein ins Wasser, ein bisschen herumschwimmen, wieder raus und anziehen
+    badenUpdate(dt) {
+      if (this.badPhase === 'schwimmen') {
+        this.timer -= dt;
+        if (this.timer <= 0) {
+          this.badPhase = 'raus';
+          this.badZiel = { x: this.kleider.x + 5, y: this.kleider.y };
+        }
+      }
+      const ziel = this.badZiel;
+      const dx = ziel.x - this.x, dy = ziel.y - this.y, d = Math.hypot(dx, dy);
+      const schritt = this.tempo * 0.5 * dt;
+      if (d > schritt) {
+        this.x += (dx / d) * schritt; this.y += (dy / d) * schritt;
+        this.ansicht = 'vorne'; // im Wasser immer mit Gesicht zur Kamera (Brille sichtbar)
+        this.blick = dx > 1 ? 'R' : dx < -1 ? 'L' : 'C';
+      } else if (this.badPhase === 'raus') {
+        this.zustand = 'warten';
+        this.timer = KW.rand(2, 5);
+        this.ansicht = 'vorne'; this.blick = 'C';
+        this.kleider = null;
+        return;
+      } else {
+        this.badPhase = 'schwimmen';
+        const y = Math.max(90, Math.min(178, this.y + KW.rand(-10, 10)));
+        const l = G.uferL(y), r = G.uferR(y);
+        this.badZiel = { x: KW.rand(l + 8, Math.min(r - 8, l + 40)), y };
+      }
+    }
 
+    // Gelber Strahl in die Baugrube (Figur steht mit dem Rücken zu uns)
+    strahlMalen(ctx) {
+      const px = Math.round(this.x), py = Math.round(this.y);
+      const h = this.bilder.vorne.C.stehen.height;
+      const sx = px + 2, sy = py - Math.round(h * 0.42);
+      const t = this.anim * 14;
+      const an = Math.min(1, (this.ziel.dauer - this.timer) * 2) * Math.min(1, this.timer * 2); // an/aus
+      const n = Math.round(12 * an);
+      // Bogen seitlich nach oben in die Grube
+      for (let i = 1; i <= n; i++) {
+        if ((i + Math.floor(t)) % 4 === 0) continue; // fließt
+        const x = sx + Math.round(i * 0.7);
+        const y = sy - Math.round(i * 1.6 - i * i * 0.11 + Math.sin(t * 0.7) * 0.4);
+        ctx.fillStyle = i % 2 ? '#f4d03f' : '#e8b923';
+        ctx.fillRect(x, y, 1, 1);
+      }
+      if (n >= 12 && Math.floor(t) % 2) { // Spritzer
+        ctx.fillStyle = '#f7e07a';
+        ctx.fillRect(sx + 8, sy - 5, 1, 1); ctx.fillRect(sx + 10, sy - 4, 1, 1);
+      }
+    }
+
+    imWasser() { return this.zustand === 'baden'; }
+
+    kopfY() {
+      if (this.imWasser()) return this.y - 10;
+      return this.oben() - 1;
+    }
+
+    malenBaden(ctx) {
+      if (this.kleider) { // Kleiderhaufen am Ufer
+        const k = this.kleider, f = this.def.farben;
+        ctx.fillStyle = KW.shade(f.shirt, 0.85); ctx.fillRect(k.x - 3, k.y - 2, 6, 2);
+        ctx.fillStyle = f.hose; ctx.fillRect(k.x - 2, k.y - 3, 4, 1);
+        ctx.fillStyle = f.schuhe || '#2b2b2b'; ctx.fillRect(k.x - 4, k.y - 1, 2, 1); ctx.fillRect(k.x + 3, k.y - 1, 2, 1);
+      }
+      if (!this.badeBilder) {
+        const ex = Object.assign({}, this.ex, { oberkoerperfrei: true, kappe: null });
+        this.badeBilder = KW.Bauplan.bauen(Object.assign({}, this.def, { extras: ex }));
+      }
+      const px = Math.round(this.x), py = Math.round(this.y);
+      const wipp = Math.sin(this.anim * 3) > 0 ? 0 : 1;
+      const bild = this.ansicht === 'hinten' ? this.badeBilder.hinten.stehen : this.badeBilder.vorne[this.blick].stehen;
+      // nur Kopf und Schultern schauen aus dem Wasser
+      ctx.drawImage(bild, 0, 0, bild.width, 9, px - (bild.width >> 1), py - 9 + wipp, bild.width, 9);
+      ctx.fillStyle = '#c4e9fb';
+      ctx.fillRect(px - 5, py + wipp, 10, 1);
+      ctx.fillStyle = '#7cc8ea';
+      ctx.fillRect(px - 6, py + 1 + wipp, 12, 1);
+    }
+
+    // Oberkante des Bildes; große Figuren (18 Pixel) ragen entsprechend höher
+    oben() {
+      const h = this.bilder.vorne.C.stehen.height;
+      return Math.round(this.sitz ? this.sitz.y - 1 - h : this.y - h);
+    }
+
+    // Rauchen: die Zigarette brennt herunter, dann wird eine neue angezündet.
+    // extras.kettenraucher: kürzere Zigaretten, öfter ziehen, sofort die nächste.
     rauchen(dt) {
+      const kette = !!this.ex.kettenraucher;
+      if (this.zigarette === undefined) { this.zigarette = KW.rand(0.2, 1); this.anzuenden = 0; this.pause = 0; }
+      if (this.pause > 0) { // Pause ohne Zigarette
+        this.pause -= dt;
+        if (this.pause <= 0) this.anzuenden = 1.2;
+        return;
+      }
+      if (this.anzuenden > 0) { // Feuerzeug an
+        this.anzuenden -= dt;
+        if (this.anzuenden <= 0) this.zigarette = 1;
+        return;
+      }
+      this.zigarette -= dt / (kette ? 18 : 45);
+      if (this.zigarette <= 0) {
+        this.zigarette = 0;
+        if (kette) this.anzuenden = 1.2; else this.pause = KW.rand(8, 25);
+        return;
+      }
       const px = Math.round(this.x), top = this.oben();
-      const gx = this.ansicht === 'vorne' ? px + 2 : px + 1, gy = top + 4;
+      const gx = this.ansicht === 'vorne' ? px + 1 + this.zigLaenge() : px + 1, gy = top + 4;
       this.rauchTimer -= dt;
       if (this.rauchTimer <= 0) {
         this.rauchTimer = KW.rand(0.3, 0.7);
         KW.partikelNeu({ x: gx, y: gy, vx: KW.rand(1, 4), vy: KW.rand(-9, -6), leben: KW.rand(1.2, 2.2), farbe: '#e8e8e8', alpha: 0.7 });
       }
       this.zugTimer -= dt;
-      if (this.zugTimer <= 0) { this.zug = 1.3; this.zugTimer = KW.rand(5, 11); }
+      if (this.zugTimer <= 0) { this.zug = 1.3; this.zugTimer = kette ? KW.rand(2, 4) : KW.rand(5, 11); }
       if (this.zug > 0) {
         this.zug -= dt;
         if (this.zug <= 0) {
@@ -187,31 +375,50 @@
       }
     }
 
+    zigLaenge() { return this.zigarette > 0.66 ? 3 : this.zigarette > 0.33 ? 2 : 1; }
+
+    zigaretteMalen(ctx, px, top) {
+      if (this.anzuenden > 0) { // Feuerzeug-Flamme vor dem Mund
+        ctx.fillStyle = '#f2f2f2'; ctx.fillRect(px + 1, top + 5, 3, 1);
+        ctx.fillStyle = '#c0392b'; ctx.fillRect(px + 4, top + 6, 1, 2);
+        ctx.fillStyle = Math.random() < 0.5 ? '#ffd23a' : '#ff8a1f'; ctx.fillRect(px + 4, top + 4 - (Math.random() < 0.5 ? 1 : 0), 1, 2);
+        return;
+      }
+      if (!(this.zigarette > 0)) return;
+      const n = this.zigLaenge();
+      ctx.fillStyle = '#f2f2f2'; ctx.fillRect(px + 1, top + 5, n, 1);
+      ctx.fillStyle = this.zug > 0.4 ? '#ffd23a' : '#ff5a1a'; ctx.fillRect(px + 1 + n, top + 5, 1, 1);
+    }
+
     bild() {
       const pose = this.sitz ? 'sitzen' : this.zustand === 'gehen' ? GEHEN[Math.floor(this.anim * 8) % 4] : 'stehen';
       return this.ansicht === 'hinten' ? this.bilder.hinten[pose] : this.bilder.vorne[this.blick][pose];
     }
 
     malen(ctx) {
+      if (this.zustand === 'klo') return; // sitzt drin
+      if (this.imWasser()) { this.malenBaden(ctx); return; }
       const px = Math.round(this.x), top = this.oben();
       if (!this.sitz) {
         ctx.fillStyle = 'rgba(20,40,10,0.25)';
-        ctx.fillRect(px - 3, Math.round(this.y) - 1, 7, 2);
+        ctx.fillRect(px - 3, Math.round(this.y) - 1, this.ex.kraeftig ? 9 : 7, 2);
       }
-      ctx.drawImage(this.bild(), px - 4, top);
+      const bild = this.bild(), halb = bild.width >> 1;
+      ctx.drawImage(bild, px - halb, top);
       if (this.ansicht === 'vorne') {
-        if (this.ex.raucht) {
-          ctx.fillStyle = '#f2f2f2'; ctx.fillRect(px + 1, top + 5, 1, 1);
-          ctx.fillStyle = this.zug > 0.4 ? '#ffd23a' : '#ff5a1a'; ctx.fillRect(px + 2, top + 5, 1, 1);
-        }
-        if (this.ex.bier) {
-          ctx.fillStyle = '#2e5e2a'; ctx.fillRect(px + 4, top + 8, 1, 1);
-          ctx.fillStyle = '#4a9a3f'; ctx.fillRect(px + 4, top + 9, 1, 3);
-        }
+        if (this.ex.raucht) this.zigaretteMalen(ctx, px, top);
+        if (this.ex.bier) this.flasche(ctx, px + halb, top);
       } else if (this.ex.bier) {
-        ctx.fillStyle = '#2e5e2a'; ctx.fillRect(px - 5, top + 8, 1, 1);
-        ctx.fillStyle = '#4a9a3f'; ctx.fillRect(px - 5, top + 9, 1, 3);
+        this.flasche(ctx, px - halb - 1, top);
       }
+      if (this.zustand === 'pinkeln') this.strahlMalen(ctx);
+    }
+
+    // Bierflasche in der Hand; extras.bier: true (grün) oder eine Farbe, z. B. '#6b3d14' (braun)
+    flasche(ctx, x, top) {
+      const farbe = typeof this.ex.bier === 'string' ? this.ex.bier : '#4a9a3f';
+      ctx.fillStyle = KW.shade(farbe, 0.65); ctx.fillRect(x, top + 8, 1, 1);
+      ctx.fillStyle = farbe; ctx.fillRect(x, top + 9, 1, 3);
     }
   }
 
