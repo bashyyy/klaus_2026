@@ -66,6 +66,27 @@
     return f !== 1 ? KW.shade(col, f) : col;
   }
 
+  // Berg links der Straße: Felshang mit schrägen Gesteinsschichten,
+  // unten an der Straße eine Leitplanke.
+  function berg(x, y, d) {
+    if (d < 1.2) return '#6f737a'; // Bordstein
+    if (d < 2.4) {
+      const entlang = (S * x + y) / QUER;
+      return ((entlang % 6) + 6) % 6 < 1 ? '#5a5e64' : '#d5d9de'; // Leitplanke mit Pfosten
+    }
+    if (d < 3.6) return '#4a3f36'; // Schatten am Hangfuß
+    const schicht = KW.noise2((x * 0.9 + y * 0.35) * 0.08, (y - x * 0.36) * 0.35, 21);
+    const n = KW.noise2(x * 0.22, y * 0.22, 22) * 0.6 + KW.hash2(x, y, 23) * 0.4;
+    const rissig = KW.noise2(x * 0.5, y * 0.5, 24);
+    if (rissig > 0.78) return '#5e5248';
+    const hell = n + schicht * 0.5 - Math.min(1, 8 / d) * 0.25; // zur Straße hin etwas dunkler
+    if (hell > 0.95) return '#c2b6a4';
+    if (hell > 0.75) return '#ab9f8e';
+    if (hell > 0.55) return '#958979';
+    if (hell > 0.38) return '#7f7466';
+    return '#695f54';
+  }
+
   function strasse(x, y, h) {
     if (h < 1.2 || h > 16.6) return '#8a8e95';
     const entlang = (S * x + y) / QUER;
@@ -140,7 +161,7 @@
   }
 
   function farbe(x, y, opt) {
-    if (x < G.strasseL(y)) return gras(x, y, 0.9);
+    if (x < G.strasseL(y)) return berg(x, y, G.strasseL(y) - x);
     if (x < G.strasseR(y)) return strasse(x, y, x - G.strasseL(y));
     if (x < G.bahnR(y)) return bahn(x, y, x - G.strasseR(y));
     if (x < G.heckeR(y)) return hecke(x, y, x - G.bahnR(y));
