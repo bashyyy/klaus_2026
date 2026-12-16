@@ -19,7 +19,9 @@ sitzt) steckt für alle gleich in `js/welt/bewohner.js`.
 | `farben.haut / haare / bart / shirt / hose / schuhe` | Farben als Hex-Code |
 | `frisur` | `kurz`, `lang`, `glatze`, `iro`, `locken` |
 | `extras.kappe` | Farbe der Kappe, oder weglassen |
-| `extras.sonnenbrille`, `bart`, `raucht`, `bier`, `oberkoerperfrei`, `kurzeHose` | `true` / weglassen |
+| `extras.hosentraeger` | `true` (Farbe aus der Hose) oder eigene Farbe, für Lederhose |
+| `extras.bier` | `true` (grüne Flasche) oder Flaschenfarbe, z. B. `'#6b3d14'` |
+| `extras.sonnenbrille`, `bart`, `schnurrbart`, `raucht`, `oberkoerperfrei`, `kurzeHose` | `true` / weglassen |
 | `name` | Nur zum Wiederfinden im Code, wird nie angezeigt |
 | `saetze` | Liste von Sätzen; ab und zu erscheint einer kurz als Sprechblase über der Figur |
 | `sprechen.pause` | `[min, max]` Sekunden zwischen zwei Sätzen (Standard `[8, 20]`) |

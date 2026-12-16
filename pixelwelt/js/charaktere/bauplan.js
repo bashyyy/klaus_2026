@@ -40,6 +40,9 @@
   };
   const AUGEN = { C: 'SESSES', L: 'ESSESS', R: 'SSESSE' };
   const RUMPF = ['TTTTTTTT', 'STTTTTtS', 'STTTTTtS', 'S.TTTt.S'];
+  // Mit Hosenträgern (Lederhose): Träger 'U' über dem Oberkörper, vorne mit Steg
+  const RUMPF_TRAEGER = ['TTUTTUTT', 'STUUUUtS', 'STUTTUtS', 'S.UTTU.S'];
+  const RUMPF_TRAEGER_HINTEN = ['TTUTTUTT', 'STUTTUtS', 'STTUUTtS', 'S.TUUT.S'];
   const BEINE = {
     stehen: ['.PPPPPP.', '.PP..PP.', '.LL..LL.', '.BB..BB.'],
     gehen1: ['.PPPPPP.', '.PP..PP.', '.LL..BB.', '.BB.....'],
@@ -55,10 +58,10 @@
     const z = KOPF_VORNE[fr].slice();
     const s = (i, kern) => seite[i] + kern + seite[i];
     z.push(s(0, ex.sonnenbrille ? 'gGGgGG' : AUGEN[blick]));
-    z.push(s(1, ex.bart ? 'RSSSSR' : 'SSSSSS'));
+    z.push(s(1, ex.bart ? 'RSSSSR' : ex.schnurrbart ? 'SSRRSS' : 'SSSSSS'));
     z.push(s(2, ex.bart ? '.RmmR.' : '.SmmS.'));
     z.push(s(3, ex.bart ? '..RR..' : '..ss..'));
-    z.push(s(4, 'TTTTTT'));
+    z.push(s(4, ex.hosentraeger ? 'TUTTUT' : 'TTTTTT'));
     if (ex.kappe) {
       const r = (KOPF_VORNE[fr][2][0] === 'H') ? 'H' : '.';
       z[0] = '..CCCC..';
@@ -86,6 +89,7 @@
       P: f.hose, L: ex.kurzeHose ? haut : f.hose, B: f.schuhe || '#2b2b2b',
       C: ex.kappe || '#000', c: KW.shade(ex.kappe || '#000', 0.72),
       G: '#141414', g: '#4f6f99',
+      U: typeof ex.hosentraeger === 'string' ? ex.hosentraeger : KW.shade(f.hose, 0.7),
     };
     if (ex.oberkoerperfrei) { p.T = haut; p.t = KW.shade(haut, 0.88); }
     return p;
@@ -96,14 +100,15 @@
   KW.Bauplan = {
     bauen(def) {
       const pal = palette(def);
+      const ex = def.extras || {};
       const eigen = def.pixel; // optional: eigene Pixelgrafik (siehe LIESMICH.md)
       const bilder = { vorne: {}, hinten: {} };
       for (const blick of ['C', 'L', 'R']) {
-        const oben = eigen && eigen.vorne ? eigen.vorne : kopfVorne(def, blick).concat(RUMPF);
+        const oben = eigen && eigen.vorne ? eigen.vorne : kopfVorne(def, blick).concat(ex.hosentraeger ? RUMPF_TRAEGER : RUMPF);
         bilder.vorne[blick] = {};
         for (const pose of POSEN) bilder.vorne[blick][pose] = KW.ausText(oben.concat(BEINE[pose]), Object.assign({}, pal, eigen && eigen.farben));
       }
-      const hinten = eigen && eigen.hinten ? eigen.hinten : kopfHinten(def).concat(RUMPF);
+      const hinten = eigen && eigen.hinten ? eigen.hinten : kopfHinten(def).concat(ex.hosentraeger ? RUMPF_TRAEGER_HINTEN : RUMPF);
       for (const pose of POSEN) bilder.hinten[pose] = KW.ausText(hinten.concat(BEINE[pose]), Object.assign({}, pal, eigen && eigen.farben));
       return bilder;
     },

@@ -111,7 +111,7 @@
       d.style.opacity = Math.min(1, p.blase.rest * 3, (p.sprechDauer - p.blase.rest) * 6);
       const kopfY = p.sitz ? p.sitz.y - 18 : p.y - 17;
       d.style.left = ox + (p.x - S.x) * skala + 'px';
-      d.style.top = oy + (kopfY - S.y) * skala + 'px';
+      d.style.top = Math.max(oy + (kopfY - S.y) * skala, d.offsetHeight + 14) + 'px'; // nie über den oberen Rand
     }
   }
 

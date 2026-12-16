@@ -229,14 +229,17 @@
           ctx.fillStyle = '#f2f2f2'; ctx.fillRect(px + 1, top + 5, 1, 1);
           ctx.fillStyle = this.zug > 0.4 ? '#ffd23a' : '#ff5a1a'; ctx.fillRect(px + 2, top + 5, 1, 1);
         }
-        if (this.ex.bier) {
-          ctx.fillStyle = '#2e5e2a'; ctx.fillRect(px + 4, top + 8, 1, 1);
-          ctx.fillStyle = '#4a9a3f'; ctx.fillRect(px + 4, top + 9, 1, 3);
-        }
+        if (this.ex.bier) this.flasche(ctx, px + 4, top);
       } else if (this.ex.bier) {
-        ctx.fillStyle = '#2e5e2a'; ctx.fillRect(px - 5, top + 8, 1, 1);
-        ctx.fillStyle = '#4a9a3f'; ctx.fillRect(px - 5, top + 9, 1, 3);
+        this.flasche(ctx, px - 5, top);
       }
+    }
+
+    // Bierflasche in der Hand; extras.bier: true (grün) oder eine Farbe, z. B. '#6b3d14' (braun)
+    flasche(ctx, x, top) {
+      const farbe = typeof this.ex.bier === 'string' ? this.ex.bier : '#4a9a3f';
+      ctx.fillStyle = KW.shade(farbe, 0.65); ctx.fillRect(x, top + 8, 1, 1);
+      ctx.fillStyle = farbe; ctx.fillRect(x, top + 9, 1, 3);
     }
   }
 
