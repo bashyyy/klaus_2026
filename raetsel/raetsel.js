@@ -205,4 +205,27 @@
     for (var k in attrs) n.setAttribute(k, attrs[k]);
     return n;
   }
+
+  // Anleitung: beim Öffnen sichtbar, ein Tipp schrumpft sie in den Knopf.
+  var anleitung = document.getElementById('anleitung');
+  var anleitungKnopf = document.getElementById('anleitung-knopf');
+  var karte = anleitung.querySelector('.anleitung-karte');
+
+  function zielSetzen() {
+    // Schrumpf-Animation zielt auf den Anleitung-Knopf
+    var k = karte.getBoundingClientRect(), b = anleitungKnopf.getBoundingClientRect();
+    karte.style.setProperty('--ziel-x', (b.left + b.width / 2 - k.left) + 'px');
+    karte.style.setProperty('--ziel-y', (b.top + b.height / 2 - k.top) + 'px');
+  }
+  function anleitungZeigen(zeigen) {
+    if (!zeigen) zielSetzen();
+    anleitung.classList.toggle('offen', zeigen);
+    anleitungKnopf.setAttribute('aria-expanded', zeigen ? 'true' : 'false');
+    if (!zeigen) anleitungKnopf.focus({ preventScroll: true });
+  }
+  anleitung.addEventListener('click', function () { anleitungZeigen(false); });
+  anleitungKnopf.addEventListener('click', function () { anleitungZeigen(true); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && anleitung.classList.contains('offen')) anleitungZeigen(false);
+  });
 })();
