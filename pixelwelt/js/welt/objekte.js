@@ -179,14 +179,14 @@
       const ex = (x - cx) / (fw / 2), ey = (fh - y - 0.5) / fh;
       return ex * ex + ey * ey <= 1;
     };
-    return extrudieren(fw, fh, innen, tiefe, 1, -0.3,
+    return extrudieren(fw, fh, innen, tiefe, 1, -0.5, // gleicher Winkel wie die anderen Zelte
       (x, y) => {
         const dx = (x - cx) / 3.5, dy = (fh - y - 0.5) / 6.5;
         if (dx * dx + dy * dy <= 1) return y > fh - 4 ? TUER : KW.shade(farbe, 0.72);
         return x < cx ? KW.shade(farbe, 1.1) : farbe;
       },
       (qx, qy, s) => {
-        if (s % 7 === 0) return KW.shade(farbe, 0.55);
+        if (s % 5 === 0) return KW.shade(farbe, 0.55);
         return qy < 3 ? KW.shade(farbe, 0.92) : KW.shade(farbe, 0.78);
       });
   }
@@ -752,7 +752,7 @@
 
     // --- Zelte (schwarze Kreise) ---
     const zelte = [
-      { x: 255, y: 183, z: tunnelzelt('#2f6fb3', 13, 10, 22) },
+      { x: 255, y: 183, z: tunnelzelt('#2f6fb3', 13, 10, 15) }, // 2/3 der früheren Länge
       { x: 251, y: 197, z: giebelzelt('#3f8f5a', 21, 13, 10) }, // näher am blauen Zelt
       { x: 219, y: 238, z: kuppelzelt('#e07b2a', null, 23, 12, 6) }, // näher am roten Zelt
       { x: 207, y: 250, z: kuppelzelt('#c0392b', '#9aa3ab', 21, 11, 6) },
