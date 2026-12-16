@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Frohe Weihnachten, Klaus!</title>
-  <link rel="stylesheet" href="pixelwelt/css/pixelwelt.css">
+  <meta http-equiv="Cache-Control" content="no-cache">
+  <link id="stil" rel="stylesheet" href="pixelwelt/css/pixelwelt.css">
 </head>
 <body>
   <!-- Bühne: auf schmalen Bildschirmen mit dem Finger seitlich verschiebbar (pixelwelt/js/wischen.js) -->
@@ -15,27 +16,41 @@
   <!-- Knopf liegt außerhalb der Bühne: bleibt beim Wischen immer oben mittig sichtbar -->
   <a class="raetsel-knopf" href="raetsel/">Zum Rätsel</a>
 
-  <script src="pixelwelt/js/pixel.js"></script>
-  <script src="pixelwelt/js/welt/gelaende.js"></script>
-  <script src="pixelwelt/js/welt/objekte.js"></script>
-  <script src="pixelwelt/js/welt/wege.js"></script>
-  <script src="pixelwelt/js/welt/verkehr.js"></script>
-
-  <!-- Charaktere: jede Figur in ihrer eigenen Datei -->
-  <script src="pixelwelt/js/charaktere/bauplan.js"></script>
-  <script src="pixelwelt/js/charaktere/m1.js"></script>
-  <script src="pixelwelt/js/charaktere/m2.js"></script>
-  <script src="pixelwelt/js/charaktere/k1.js"></script>
-  <script src="pixelwelt/js/charaktere/j1.js"></script>
-  <script src="pixelwelt/js/charaktere/j2.js"></script>
-  <script src="pixelwelt/js/charaktere/s1.js"></script>
-  <!-- Hier je Figur eine Zeile ergänzen, z. B.:
-  <script src="pixelwelt/js/charaktere/klaus.js"></script>
-  (Bilder und Code der Welt liegen in pixelwelt/) -->
-
-  <script src="pixelwelt/js/welt/bewohner.js"></script>
-  <script src="pixelwelt/js/welt/pizza.js"></script>
-  <script src="pixelwelt/js/main.js"></script>
-  <script src="pixelwelt/js/wischen.js"></script>
+  <!-- Skripte und CSS werden mit einer Versionsnummer (?v=...) geladen, damit der Browser
+       nie eine alte, zwischengespeicherte Datei mit neuen mischt. Neue Figur: Datei unten in
+       die Liste DATEIEN eintragen (in der Reihenfolge wie bisher). -->
+  <script>
+    (function () {
+      var V = Date.now().toString(36); // bei jedem Laden neu: immer der aktuelle Stand
+      var DATEIEN = [
+        'pixelwelt/js/pixel.js',
+        'pixelwelt/js/welt/gelaende.js',
+        'pixelwelt/js/welt/objekte.js',
+        'pixelwelt/js/welt/wege.js',
+        'pixelwelt/js/welt/verkehr.js',
+        // Charaktere: jede Figur in ihrer eigenen Datei
+        'pixelwelt/js/charaktere/bauplan.js',
+        'pixelwelt/js/charaktere/m1.js',
+        'pixelwelt/js/charaktere/m2.js',
+        'pixelwelt/js/charaktere/k1.js',
+        'pixelwelt/js/charaktere/j1.js',
+        'pixelwelt/js/charaktere/j2.js',
+        'pixelwelt/js/charaktere/s1.js',
+        // hier je neue Figur eine Zeile, z. B. 'pixelwelt/js/charaktere/klaus.js',
+        'pixelwelt/js/welt/bewohner.js',
+        'pixelwelt/js/welt/pizza.js',
+        'pixelwelt/js/main.js',
+        'pixelwelt/js/wischen.js'
+      ];
+      var css = document.getElementById('stil');
+      css.href = css.getAttribute('href') + '?v=' + V;
+      DATEIEN.forEach(function (d) {
+        var s = document.createElement('script');
+        s.src = d + '?v=' + V;
+        s.async = false; // parallel laden, aber in dieser Reihenfolge ausführen
+        document.body.appendChild(s);
+      });
+    })();
+  </script>
 </body>
 </html>
