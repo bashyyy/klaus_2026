@@ -99,6 +99,30 @@
       this.zugTimer = KW.rand(2, 8);
       this.zug = 0;
       this.sitz = null;
+      // Sprechen: def.saetze = ['...', ...]; ab und zu erscheint einer kurz als Sprechblase
+      this.saetze = def.saetze || [];
+      const sp = def.sprechen || {};
+      this.sprechPause = sp.pause || [8, 20];   // Sekunden zwischen zwei Sätzen
+      this.sprechDauer = sp.dauer || 3.5;       // Sekunden, die eine Blase sichtbar bleibt
+      this.sprechTimer = KW.rand(2, this.sprechPause[1]);
+      this.blase = null;                        // { text, rest }
+    }
+
+    sprechenUpdate(dt) {
+      if (this.blase) {
+        this.blase.rest -= dt;
+        if (this.blase.rest <= 0) this.blase = null;
+        return;
+      }
+      if (!this.saetze.length) return;
+      this.sprechTimer -= dt;
+      if (this.sprechTimer <= 0) {
+        this.sprechTimer = KW.rand(this.sprechPause[0], this.sprechPause[1]);
+        let text = KW.pick(this.saetze);
+        if (this.saetze.length > 1) while (text === this.letzterSatz) text = KW.pick(this.saetze);
+        this.letzterSatz = text;
+        this.blase = { text, rest: this.sprechDauer };
+      }
     }
 
     schauen(ziel) {
@@ -163,6 +187,7 @@
       }
       this.z = this.sitz ? this.sitz.y + 0.5 : this.y;
       if (this.ex.raucht) this.rauchen(dt);
+      this.sprechenUpdate(dt);
     }
 
     oben() { return Math.round(this.sitz ? this.sitz.y - 17 : this.y - 16); }

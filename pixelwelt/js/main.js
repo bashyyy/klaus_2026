@@ -88,6 +88,33 @@
     ctx.restore();
   }
 
+  // ---------- Sprechblasen (HTML über dem Canvas, damit der Text scharf bleibt) ----------
+  const blasenEbene = document.getElementById('blasen');
+  function blasenMalen() {
+    const r = leinwand.getBoundingClientRect();
+    const skala = Math.max(r.width / S.w, r.height / S.h); // wie object-fit: cover
+    blasenEbene.style.fontSize = Math.max(12, Math.min(22, skala * 3.6)) + 'px';
+    const ox = r.left + (r.width - S.w * skala) / 2, oy = r.top + (r.height - S.h * skala) / 2;
+    for (const p of leute) {
+      if (!p.blase) {
+        if (p.blasenDiv) p.blasenDiv.style.display = 'none';
+        continue;
+      }
+      if (!p.blasenDiv) {
+        p.blasenDiv = document.createElement('div');
+        p.blasenDiv.className = 'blase';
+        blasenEbene.appendChild(p.blasenDiv);
+      }
+      const d = p.blasenDiv;
+      if (d.textContent !== p.blase.text) d.textContent = p.blase.text;
+      d.style.display = 'block';
+      d.style.opacity = Math.min(1, p.blase.rest * 3, (p.sprechDauer - p.blase.rest) * 6);
+      const kopfY = p.sitz ? p.sitz.y - 18 : p.y - 17;
+      d.style.left = ox + (p.x - S.x) * skala + 'px';
+      d.style.top = oy + (kopfY - S.y) * skala + 'px';
+    }
+  }
+
   // ---------- Schleife ----------
   let zuletzt = performance.now(), t = 0;
   function bild(jetzt) {
@@ -109,6 +136,7 @@
     for (const e of alles) e.malen(ctx, t);
     feuerSchein(t);
     KW.partikelMalen(ctx);
+    blasenMalen();
 
     requestAnimationFrame(bild);
   }

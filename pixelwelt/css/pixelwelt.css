@@ -14,3 +14,36 @@ html, body {
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
+
+#blasen {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.blase {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 10px));
+  max-width: 16em;
+  width: max-content;
+  padding: 5px 9px;
+  background: #fffdf5;
+  color: #1d1d1d;
+  border: 3px solid #1d1d1d;
+  font: bold 1em/1.25 "Courier New", ui-monospace, monospace;
+  text-align: center;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.25);
+  image-rendering: pixelated;
+}
+
+.blase::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -11px;
+  margin-left: -6px;
+  border: 6px solid transparent;
+  border-top: 8px solid #1d1d1d;
+  border-bottom: 0;
+}
