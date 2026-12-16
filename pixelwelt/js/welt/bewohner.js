@@ -219,7 +219,7 @@
       const schritt = this.tempo * 0.5 * dt;
       if (d > schritt) {
         this.x += (dx / d) * schritt; this.y += (dy / d) * schritt;
-        this.ansicht = dy < -Math.abs(dx) ? 'hinten' : 'vorne';
+        this.ansicht = 'vorne'; // im Wasser immer mit Gesicht zur Kamera (Brille sichtbar)
         this.blick = dx > 1 ? 'R' : dx < -1 ? 'L' : 'C';
       } else if (this.badPhase === 'raus') {
         this.zustand = 'warten';

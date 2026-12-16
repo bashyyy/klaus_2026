@@ -22,8 +22,11 @@ sitzt) steckt für alle gleich in `js/welt/bewohner.js`.
 | `extras.hosentraeger` | `true` (Farbe aus der Hose) oder eigene Farbe, für Lederhose |
 | `extras.bier` | `true` (grüne Flasche) oder Flaschenfarbe, z. B. `'#6b3d14'` |
 | `extras.kraeftig` | `true`: breiterer Oberkörper mit Bauch (10 statt 8 Pixel) |
+| `extras.hut` | Farbe eines Huts mit Krempe |
+| `extras.tutu` | Farbe eines Tütüs (Ballettröckchen) |
+| `extras.sonnenbrille` | `true` (schwarz) oder Farbe der Gläser |
 | `extras.brille` | normale Brille: `true` oder Farbe des Gestells |
-| `extras.sonnenbrille`, `bart`, `schnurrbart`, `raucht`, `oberkoerperfrei`, `kurzeHose` | `true` / weglassen |
+| `extras.bart`, `schnurrbart`, `raucht`, `oberkoerperfrei`, `kurzeHose` | `true` / weglassen |
 | `name` | Nur zum Wiederfinden im Code, wird nie angezeigt |
 | `saetze` | Liste von Sätzen; ab und zu erscheint einer kurz als Sprechblase über der Figur |
 | `sprechen.pause` | `[min, max]` Sekunden zwischen zwei Sätzen (Standard `[8, 20]`) |

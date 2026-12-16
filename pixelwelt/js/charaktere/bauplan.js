@@ -57,7 +57,7 @@
     const seite = SEITE[fr] || ['.', '.', '.', '.', '.'];
     const z = KOPF_VORNE[fr].slice();
     const s = (i, kern) => seite[i] + kern + seite[i];
-    z.push(s(0, ex.sonnenbrille ? 'gGGgGG' : ex.brille ? 'FEFFEF' : AUGEN[blick]));
+    z.push(s(0, ex.sonnenbrille ? 'gGGgGG' : ex.brille ? 'FEnFEn' : AUGEN[blick]));
     z.push(s(1, ex.bart ? 'RSSSSR' : ex.schnurrbart ? 'SSRRSS' : 'SSSSSS'));
     z.push(s(2, ex.bart ? '.RmmR.' : '.SmmS.'));
     z.push(s(3, ex.bart ? '..RR..' : '..ss..'));
@@ -88,7 +88,10 @@
       T: f.shirt, t: KW.shade(f.shirt, 0.8),
       P: f.hose, L: ex.kurzeHose ? haut : f.hose, B: f.schuhe || '#2b2b2b',
       C: ex.kappe || '#000', c: KW.shade(ex.kappe || '#000', 0.72),
-      G: '#141414', g: '#4f6f99', F: typeof ex.brille === 'string' ? ex.brille : '#3a3a3a',
+      G: typeof ex.sonnenbrille === 'string' ? ex.sonnenbrille : '#141414',
+      g: typeof ex.sonnenbrille === 'string' ? KW.shade(ex.sonnenbrille, 1.35) : '#4f6f99',
+      K: ex.hut || '#000', k: KW.shade(ex.hut || '#000', 0.7),
+      Z: ex.tutu || '#000', z: KW.shade(ex.tutu || '#000', 0.82), F: typeof ex.brille === 'string' ? ex.brille : '#2a2a2a', n: '#cfe8f7',
       U: typeof ex.hosentraeger === 'string' ? ex.hosentraeger : KW.shade(f.hose, 0.7),
     };
     if (ex.oberkoerperfrei) { p.T = haut; p.t = KW.shade(haut, 0.88); }
@@ -105,11 +108,19 @@
       return '.' + z + '.';
     });
   }
+  // Breite Extras (Hut mit Krempe, Tütü) brauchen ebenfalls 10 Pixel Breite.
   function figur(def, kopf, rumpf, beine) {
     const ex = def.extras || {};
-    if (!ex.kraeftig) return kopf.concat(rumpf, beine);
-    const z = kraeftig(kopf.concat(['', '', '', ''], beine));
-    for (let i = 0; i < 4; i++) z[8 + i] = RUMPF_KRAEFTIG[i];
+    if (!ex.kraeftig && !ex.hut && !ex.tutu) return kopf.concat(rumpf, beine);
+    let z;
+    if (ex.kraeftig) {
+      z = kraeftig(kopf.concat(['', '', '', ''], beine));
+      for (let i = 0; i < 4; i++) z[8 + i] = RUMPF_KRAEFTIG[i];
+    } else {
+      z = kopf.concat(rumpf, beine).map((r) => '.' + r + '.');
+    }
+    if (ex.hut) { z[0] = '...KKKK...'; z[1] = '..kkkkkk..'; z[2] = 'KKKKKKKKKK'; }
+    if (ex.tutu) { z[11] = z[11].slice(0, 2) + 'ZZZZZZ' + z[11].slice(8); z[12] = 'ZzZzZzZzZz'; }
     return z;
   }
 
