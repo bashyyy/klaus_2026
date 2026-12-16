@@ -706,10 +706,10 @@
     // --- Baustelle: Radlader auf der großen Erdfläche, Bagger an der Baugrube oben rechts ---
     {
       // flache Erdfläche unter dem Radlader, reicht bis zum Baum darüber
-      const fl = { x: 158, y: 127, rx: 20, ry: 23, flach: true };
+      const fl = { x: 158, y: 129, rx: 21, ry: 26, flach: true };
       welt.gruben.push(fl);
       const b = malRadlader();
-      const bx = 160, by = 132;
+      const bx = 160, by = 124; // oben auf der Erdfläche, darunter liegen die Kanalrohre
       E.push(bildEntity(b, bx, by, b.width >> 1, b.height - 1));
       hindernis(fl.x - fl.rx, fl.y - fl.ry + 4, fl.x + fl.rx, fl.y + fl.ry - 2);
       welt.schatten.push({ x: bx + 2, y: by, rx: 15, ry: 3 });
@@ -736,7 +736,7 @@
       welt.gruben.push(gr);
       hindernis(gr.x - gr.rx - 1, gr.y - gr.ry - 1, gr.x + gr.rx + 1, gr.y + gr.ry + 1);
       const bg = malBagger();
-      const bx = 224, by = 116; // unterhalb des Rätsel-Knopfs, Schaufel greift in die Grube
+      const bx = 233, by = 116; // direkt am Westrand der Grube, Schaufel reicht hinein
       E.push(bildEntity(bg, bx, by, 20, bg.height - 1));
       hindernis(bx - 19, by - 8, bx + 18, by + 1);
       welt.schatten.push({ x: bx - 4, y: by, rx: 16, ry: 3 });
@@ -786,16 +786,14 @@
       welt.holz = { x: hx, y: hy + 9 };
     }
 
-    // --- Klo-Stehzelt rechts unter dem Baum, Schild obendrauf ---
+    // --- Klo-Stehzelt rechts unter dem Baum (ohne Schild) ---
     {
       const k = malKlozelt();
-      const schild = malKloSchild();
       const kx = 232, ky = 178; // rechts vom Stamm, gleicher Abstand wie der Holzstapel links
       E.push({
         z: ky,
         malen(ctx) {
           ctx.drawImage(k.bild, kx - k.ax, ky - k.ay);
-          ctx.drawImage(schild, kx - 5, ky - k.ay - schild.height + 2);
         },
       });
       hindernis(kx - k.ax, ky - 5, kx - k.ax + k.bild.width, ky + 1);
@@ -823,7 +821,7 @@
     // --- Kanalrohre zwischen kleinem Baum und Erdstelle beim Bagger ---
     {
       const k = malKanalrohre();
-      const kx = 145, ky = 181;
+      const kx = 157, ky = 152; // auf der Erdfläche unter dem Radlader
       E.push(bildEntity(k.bild, kx, ky, k.ax, k.ay));
       hindernis(kx - k.ax, ky - 18, kx - k.ax + k.bild.width, ky + 1);
       welt.schatten.push({ x: kx + 3, y: ky, rx: 14, ry: 3 });
