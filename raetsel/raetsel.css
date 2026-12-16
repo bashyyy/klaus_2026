@@ -37,6 +37,8 @@ h1 {
   text-shadow: 3px 3px 0 #7a2e1d;
 }
 
+.unterzeile { margin: .1rem 0 .5rem; font-size: 1.05rem; font-weight: bold; color: #ffd54a; }
+
 .hinweis { margin: .25rem 0 0; font-size: .95rem; opacity: .85; }
 
 .feld {
