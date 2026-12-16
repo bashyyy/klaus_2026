@@ -775,7 +775,7 @@
       { x: 251, y: 197, z: giebelzelt('#3f8f5a', 21, 13, 10) }, // näher am blauen Zelt
       { x: 219, y: 238, z: kuppelzelt('#e07b2a', null, 23, 12, 6) }, // näher am roten Zelt
       { x: 207, y: 250, z: kuppelzelt('#c0392b', '#9aa3ab', 21, 11, 6) },
-      { x: 125, y: 240, z: giebelzelt('#e9c341', 13, 9, 7) },
+      { x: 126, y: 221, z: giebelzelt('#e9c341', 13, 9, 7) }, // direkt unter dem kleinen Baum
     ];
     for (const z of zelte) {
       const b = z.z.bild;

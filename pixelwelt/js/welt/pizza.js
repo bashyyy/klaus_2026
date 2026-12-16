@@ -6,8 +6,8 @@
   'use strict';
   const KW = window.KW;
 
-  const ERSTE = [150, 240];   // Sekunden bis zur ersten Lieferung
-  const ABSTAND = [300, 480]; // Sekunden zwischen zwei Lieferungen
+  const ERSTE = [120, 190];   // Sekunden bis zur ersten Lieferung
+  const ABSTAND = [230, 370]; // Sekunden zwischen zwei Lieferungen
   const TEMPO = 20;           // Pixel pro Sekunde auf dem Fahrweg
   const HALT = { x: 150, y: 239 }; // Haltepunkt links vom Lagerfeuer
 
