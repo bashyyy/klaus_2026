@@ -1,6 +1,6 @@
 // Wischen: Ist der Bildschirm schmaler als die Szene (Handy hochkant), wird die Bühne
 // so breit wie die Szene und lässt sich mit dem Finger (oder der Maus) nach links und
-// rechts schieben. Am Anfang ist der Ausschnitt mittig. Knopf und Sprechblasen wandern mit.
+// rechts schieben. Am Anfang ist der Ausschnitt mittig. Sprechblasen wandern mit, der Knopf bleibt stehen.
 (function () {
   'use strict';
   const KW = window.KW;

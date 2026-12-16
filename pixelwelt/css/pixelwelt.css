@@ -8,7 +8,7 @@ html, body {
 /* Bühne mit Welt, Sprechblasen und Knopf */
 /* Die Bühne ist so breit wie die Szene; ist der Bildschirm schmaler (Handy hochkant),
    kann man sie mit dem Finger nach links und rechts schieben (js/wischen.js).
-   Knopf und Sprechblasen liegen auf der Bühne und wandern mit. */
+   Die Sprechblasen wandern mit, der Knopf bleibt fest oben mittig im Bildschirm. */
 #buehne {
   position: fixed;
   top: 0;
@@ -70,7 +70,7 @@ html, body {
 /* Knopf oben: führt zum Rätsel. Nachtblau mit Gold hebt sich von der
    grünen Wiese ab und passt zum dunklen Rätsel-Hintergrund. */
 .raetsel-knopf {
-  position: absolute;
+  position: fixed;
   top: 16px;
   left: 50%;
   transform: translateX(-50%);
