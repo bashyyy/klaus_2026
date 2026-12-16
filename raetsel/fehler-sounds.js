@@ -1,7 +1,8 @@
 /*
  * Fehler-Sounds fürs Rätsel, live mit der Web Audio API erzeugt (keine Dateien).
  * FehlerSounds.entsperren() beim ersten Antippen aufrufen (iOS braucht das),
- * FehlerSounds.zufall() spielt einen der vier Sounds zufällig ab.
+ * FehlerSounds.zufall() spielt einen der vier Sounds zufällig ab,
+ * FehlerSounds.sieg() die Siegesfanfare beim Lösen.
  */
 window.FehlerSounds = (function () {
   'use strict';
@@ -64,12 +65,52 @@ window.FehlerSounds = (function () {
     function (c) { [660, 523, 415, 330].forEach(function (f, i) { ton(c, 'square', f, f, i * 0.16, i < 3 ? 0.12 : 0.26, 0.17); }); }
   ];
 
+  // Siegesfanfare (ca. 3 s): Arpeggio hoch, kurzer Wirbel, großer Schlussakkord.
+  function fanfare(c) {
+    var L = 0.13;
+    // Auftakt: C5 E5 G5 C6
+    [523, 659, 784, 1047].forEach(function (f, i) { ton(c, 'square', f, f, i * L, L * 0.9, 0.12); });
+    // zweite Welle: E5 G5 C6 E6
+    [659, 784, 1047, 1319].forEach(function (f, i) { ton(c, 'square', f, f, 0.6 + i * L, L * 0.9, 0.12); });
+    // Wirbel zwischen G6 und C7 – wie ein Glitzern
+    for (var i = 0; i < 8; i++) ton(c, 'triangle', i % 2 ? 2093 : 1568, i % 2 ? 2093 : 1568, 1.15 + i * 0.06, 0.06, 0.08);
+    // Schlussakkord C-Dur: leise, weich eingeblendet und langsam ausklingend
+    var t0 = 1.55;
+    [523, 659, 784].forEach(function (f) { weich(c, 'triangle', f, t0, 1.8, 0.1); });
+    weich(c, 'square', 1047, t0, 1.8, 0.025);
+    weich(c, 'triangle', 131, t0, 1.8, 0.12);
+  }
+
+  // Ton mit sanftem Einblenden und langem, natürlichem Ausklingen.
+  function weich(c, typ, f, start, dauer, laut) {
+    var o = c.createOscillator(), g = c.createGain(), t = c.currentTime + start;
+    o.type = typ;
+    o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(laut, t + 0.25);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dauer);
+    o.connect(g);
+    g.connect(c.destination);
+    o.start(t);
+    o.stop(t + dauer + 0.02);
+  }
+
+  function nachEntsperren(fn) {
+    try {
+      var c = audio();
+      if (!c) return;
+      if (c.state === 'running') fn(c);
+      else c.resume().then(function () { fn(c); }, function () {});
+    } catch (e) { /* kein Ton möglich */ }
+  }
+
   function spielen(c) {
     SOUNDS[Math.floor(Math.random() * SOUNDS.length)](c);
   }
 
   return {
     entsperren: entsperren,
+    sieg: function () { nachEntsperren(fanfare); },
     zufall: function () {
       try {
         var c = audio();

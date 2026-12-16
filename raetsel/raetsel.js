@@ -14,8 +14,7 @@
   // Punkte liegen auf einem gleichmäßigen Raster (Abstand 100), angelehnt an
   // Alex' Skizze. Spalte/Zeile im Kommentar.
   var PUNKTE = {
-    A: { x: 300, y: 80 },   // 0/0 Lehne oben
-    B: { x: 400, y: 180 },  // 1/1 Lehne Mitte
+    B: { x: 400, y: 180 },  // 1/1 Lehne oben
     C: { x: 500, y: 280 },  // 2/2 Sitz hinten
     D: { x: 700, y: 280 },  // 4/2 Sitz vorne
     E: { x: 600, y: 380 },  // 3/3 Kreuzung der Beine
@@ -26,9 +25,9 @@
   };
 
   // Die Kanten des Klappstuhls.
-  var LOESUNG = ['A-B', 'B-C', 'C-E', 'E-G', 'C-D', 'D-E', 'E-F', 'F-G'];
+  var LOESUNG = ['B-C', 'C-E', 'E-G', 'C-D', 'D-E', 'E-F', 'F-G'];
 
-  var VIEWBOX = { x: 240, y: 20, w: 620, h: 520 };
+  var VIEWBOX = { x: 340, y: 120, w: 520, h: 420 };
   var TREFFER_RADIUS = 48;      // wie nah der Finger an einen Punkt muss
   var FEHLER_ANZEIGE_MS = 1600; // so lange bleibt alles rot
 
@@ -140,6 +139,7 @@
       svg.classList.add('geloest');
       zeigeMeldung('Geschafft! Das ist der Klappstuhl.', 'erfolg-text');
       if (navigator.vibrate) navigator.vibrate([40, 60, 40]);
+      if (window.FehlerSounds) FehlerSounds.sieg();
       window.dispatchEvent(new CustomEvent('raetsel-geloest'));
     } else {
       gesperrt = true;
@@ -204,4 +204,92 @@
     for (var k in attrs) n.setAttribute(k, attrs[k]);
     return n;
   }
+
+  // Anleitung: beim Öffnen sichtbar, ein Tipp schrumpft sie in den Knopf.
+  var anleitung = document.getElementById('anleitung');
+  var anleitungKnopf = document.getElementById('anleitung-knopf');
+  var karte = anleitung.querySelector('.anleitung-karte');
+
+  function zielSetzen() {
+    // Schrumpf-Animation zielt auf den Anleitung-Knopf
+    var k = karte.getBoundingClientRect(), b = anleitungKnopf.getBoundingClientRect();
+    karte.style.setProperty('--ziel-x', (b.left + b.width / 2 - k.left) + 'px');
+    karte.style.setProperty('--ziel-y', (b.top + b.height / 2 - k.top) + 'px');
+  }
+  function anleitungZeigen(zeigen) {
+    if (!zeigen) zielSetzen();
+    anleitung.classList.toggle('offen', zeigen);
+    anleitungKnopf.setAttribute('aria-expanded', zeigen ? 'true' : 'false');
+    if (!zeigen) anleitungKnopf.focus({ preventScroll: true });
+  }
+  anleitung.addEventListener('click', function () { anleitungZeigen(false); });
+  anleitungKnopf.addEventListener('click', function () { anleitungZeigen(true); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && anleitung.classList.contains('offen')) anleitungZeigen(false);
+  });
+
+  // Hinweise: vier Tipps, nur nacheinander freischaltbar, mit Rückfrage.
+  var TIPPS = [
+    'Beginne beim einzelnen Punkt ganz oben links und ziehe die erste Linie schräg nach unten rechts zum nächsten Punkt.',
+    'Insgesamt brauchst du genau 7 Linien in einem einzigen Zug.',
+    'Vom oberen linken Punkt geht es einmal waagerecht nach rechts zum anderen Punkt auf derselben Höhe.',
+    'Das untere Gestell besteht aus zwei gekreuzten Linien (einem X), die sich genau im mittleren Punkt treffen und unten durch eine waagerechte Linie verbunden sind.',
+    'Schau dir die beiden Punkte ganz rechts außen an: Sie liegen etwas abseits vom Rest – genau das sind die beiden Finten.'
+  ];
+  var TIPP_KEY = 'raetsel-tipps';
+  var hinweise = document.getElementById('hinweise');
+  var hinweiseKnopf = document.getElementById('hinweise-knopf');
+  var tippListe = document.getElementById('tipp-liste');
+  var tippFrage = document.getElementById('tipp-frage');
+  var offeneTipps = 0;
+  try { offeneTipps = Math.min(TIPPS.length, parseInt(sessionStorage.getItem(TIPP_KEY), 10) || 0); } catch (e) { /* egal */ }
+
+  function tippsZeichnen() {
+    tippListe.textContent = '';
+    TIPPS.forEach(function (text, i) {
+      var knopf = document.createElement('button');
+      knopf.type = 'button';
+      knopf.className = 'tipp-knopf';
+      knopf.textContent = 'TIPP ' + (i + 1);
+      tippListe.appendChild(knopf);
+      if (i < offeneTipps) {
+        // bereits freigeschaltet: Text zeigen
+        knopf.classList.add('offen');
+        knopf.setAttribute('aria-disabled', 'true');
+        var p = document.createElement('p');
+        p.className = 'tipp-text';
+        p.textContent = text;
+        tippListe.appendChild(p);
+      } else if (i === offeneTipps) {
+        knopf.addEventListener('click', function () {
+          tippFrage.hidden = false;
+          document.getElementById('tipp-nein').focus();
+        });
+      } else {
+        knopf.disabled = true; // erst nach dem vorigen Tipp
+      }
+    });
+  }
+
+  function hinweiseZeigen(zeigen) {
+    tippFrage.hidden = true;
+    hinweise.classList.toggle('offen', zeigen);
+    hinweiseKnopf.setAttribute('aria-expanded', zeigen ? 'true' : 'false');
+    if (!zeigen) hinweiseKnopf.focus({ preventScroll: true });
+  }
+
+  hinweiseKnopf.addEventListener('click', function () { tippsZeichnen(); hinweiseZeigen(true); });
+  document.getElementById('hinweise-zurueck').addEventListener('click', function () { hinweiseZeigen(false); });
+  // Tippen außerhalb der Karte schließt
+  hinweise.addEventListener('click', function (e) { if (e.target === hinweise) hinweiseZeigen(false); });
+  document.getElementById('tipp-nein').addEventListener('click', function () { tippFrage.hidden = true; });
+  document.getElementById('tipp-ja').addEventListener('click', function () {
+    offeneTipps = Math.min(TIPPS.length, offeneTipps + 1);
+    try { sessionStorage.setItem(TIPP_KEY, String(offeneTipps)); } catch (e) { /* egal */ }
+    tippFrage.hidden = true;
+    tippsZeichnen();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && hinweise.classList.contains('offen')) hinweiseZeigen(false);
+  });
 })();

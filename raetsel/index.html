@@ -14,6 +14,9 @@
       <p class="unterzeile">Verbinde die richtigen Punkte in einem Zug</p>
       <p class="hinweis">Hinweise bei Verzweiflung bitte bei deinen Neffen anfragen</p>
       <p class="hinweis zaehler">Fehlversuche: <span id="fehlversuche">0</span></p>
+      <button type="button" id="anleitung-knopf" class="anleitung-knopf" aria-controls="anleitung" aria-expanded="true">Anleitung</button>
+      <br>
+      <button type="button" id="hinweise-knopf" class="anleitung-knopf hinweise-knopf" aria-controls="hinweise" aria-expanded="false">Hinweise</button>
     </header>
 
     <div class="feld">
@@ -24,6 +27,41 @@
 
     <a class="zurueck-knopf" href="../">zurück an die Naab</a>
   </main>
+
+  <div id="anleitung" class="anleitung offen" role="dialog" aria-modal="true" aria-labelledby="anleitung-titel">
+    <div class="anleitung-karte">
+      <p class="anleitung-oberzeile">Rätsel-Aufgabe zum Geschenk</p>
+      <h2 id="anleitung-titel">Was verbirgt sich hinter den Punkten?</h2>
+      <p class="anleitung-lead">Löse das Linien-Rätsel nach dem Prinzip „Haus vom Nikolaus“, um dein Geschenk zu enthüllen.</p>
+      <p>Bevor du dein Geschenk auspacken darfst, wartet eine kleine Knobelei auf dich: Auf diesem Blatt sind insgesamt <strong>8 Punkte</strong> verteilt. Wenn du die richtigen Punkte miteinander verbindest, entsteht die Silhouette deines Geschenks.</p>
+      <h3>Die Spielregeln</h3>
+      <ul>
+        <li><strong>In einem einzigen Zug:</strong> Zeichne die komplette Figur, ohne den Stift zwischendurch abzusetzen.</li>
+        <li><strong>Keine Doppelungen:</strong> Jede Linie darf nur ein einziges Mal gezeichnet werden (Kreuzungen dürfen überquert werden).</li>
+        <li><strong>Vorsicht, Finten!</strong> Genau <strong>2 der 8 Punkte</strong> sind falsche Fährten und bleiben am Ende völlig unberührt.</li>
+      </ul>
+      <p class="anleitung-tipp">Tippen zum Schließen</p>
+    </div>
+  </div>
+
+  <div id="hinweise" class="anleitung hinweise" role="dialog" aria-modal="true" aria-labelledby="hinweise-titel">
+    <div class="anleitung-karte">
+      <h2 id="hinweise-titel">Hilfestellungs-Tipps</h2>
+      <p class="anleitung-lead">(Nur lesen, wenn du festhängst!)</p>
+      <div id="tipp-liste" class="tipp-liste"></div>
+      <div class="hinweise-fuss">
+        <button type="button" id="hinweise-zurueck" class="anleitung-knopf">Zurück</button>
+      </div>
+
+      <div id="tipp-frage" class="tipp-frage" hidden>
+        <p>Wirklich einen Tipp anzeigen lassen?</p>
+        <div class="tipp-frage-knoepfe">
+          <button type="button" id="tipp-ja" class="ja-knopf">Ja</button>
+          <button type="button" id="tipp-nein" class="nein-knopf">Nein</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script src="fehler-sounds.js"></script>
   <script src="raetsel.js"></script>
