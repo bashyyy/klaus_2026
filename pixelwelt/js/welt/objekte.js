@@ -535,6 +535,9 @@
       { x: 168, y: 98, r: 15, seed: 11 },
       { x: 410, y: 196, r: 18, seed: 17 },
       { x: 392, y: 272, r: 16, seed: 23 },
+      // gegenüberliegendes Ufer unten rechts
+      { x: 356, y: 262, r: 14, seed: 41 },
+      { x: 374, y: 224, r: 12, seed: 43 },
     ];
     for (const b of baeume) {
       const t = malBaum(b.r, b.seed);
@@ -543,6 +546,21 @@
       welt.schatten.push({ x: b.x + 4, y: b.y - 2, rx: b.r * 0.95, ry: b.r * 0.42 });
     }
     welt.baum = baeume[0];
+
+    // --- Kleine Bäume auf der Böschung am linken Ufer ---
+    for (const [y, r, seed] of [[112, 7, 51], [148, 6, 57], [178, 8, 53], [214, 7, 55]]) {
+      const x = Math.round(KW.Gelaende.uferL(y) - 7);
+      const t = malBaum(r, seed);
+      E.push(bildEntity(t.bild, x, y, t.ax, t.ay));
+      hindernis(x - 2, y - 2, x + 2, y + 1);
+      welt.schatten.push({ x: x + 3, y: y - 1, rx: r * 0.9, ry: r * 0.4 });
+    }
+
+    // --- Büsche am gegenüberliegenden Ufer unten rechts ---
+    for (const [x, y, rx, ry, seed] of [[340, 268, 9, 6, 61], [368, 246, 8, 5, 63], [366, 206, 7, 5, 65], [332, 250, 6, 4, 67]]) {
+      const b = malBusch(rx, ry, seed);
+      E.push(bildEntity(b.bild, x, y, b.ax, b.ay));
+    }
 
     // --- Baustelle: Bagger (gelb), großer Busch (schwarz), Baugrube mit Erdhaufen (rot) ---
     {
