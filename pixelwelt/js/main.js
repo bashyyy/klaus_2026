@@ -17,7 +17,7 @@
   welt.wege = new KW.Wege((x, y) => {
     if (x < S.x + 6 || x > S.x + S.w - 6 || y < S.y + 18 || y > S.y + S.h - 4) return true;
     if (x < G.heckeR(y) + 4) return true;
-    if (x > G.uferL(y) - 3) return true;
+    if (x > G.uferL(y) - (G.inBadestelle(y) ? 3 : 9)) return true; // hohes Ufergras, nur an der Badestelle ans Wasser
     for (const h of welt.hindernisse) if (x >= h.x0 - 2 && x <= h.x1 + 2 && y >= h.y0 - 1 && y <= h.y1 + 2) return true;
     return false;
   });
@@ -26,6 +26,10 @@
   const verkehr = new KW.Verkehr();
   const pizza = new KW.PizzaDienst(welt, leute);
   KW.Pizza = pizza;
+  const zuege = new KW.ZugVerkehr();
+  KW.Zug = zuege;
+  const radtour = new KW.RadtourDienst(welt);
+  KW.Radtour = radtour;
 
   // ---------- Wasser: Wellen und Enten ----------
   const wellen = [];
@@ -111,7 +115,7 @@
     const skala = Math.max(bw / S.w, bh / S.h); // wie object-fit: cover
     blasenEbene.style.fontSize = Math.max(12, Math.min(22, skala * 3.6)) + 'px';
     const ox = (bw - S.w * skala) / 2, oy = (bh - S.h * skala) / 2;
-    for (const p of leute) {
+    for (const p of leute.concat(radtour.sprecher())) {
       if (!p.blase) {
         if (p.blasenDiv) p.blasenDiv.style.display = 'none';
         continue;
@@ -141,6 +145,8 @@
     for (const p of leute) p.update(dt);
     verkehr.update(dt);
     pizza.update(dt);
+    zuege.update(dt);
+    radtour.update(dt);
     wellenUpdate(dt);
     entenUpdate(dt, t);
     feuerUpdate(dt);
@@ -150,7 +156,7 @@
     ctx.drawImage(hintergrund, 0, 0);
     wellenMalen();
     entenMalen(t);
-    const alles = welt.entities.concat(leute, verkehr.fahrzeuge, pizza.objekte()).sort((a, b) => a.z - b.z);
+    const alles = welt.entities.concat(leute, verkehr.fahrzeuge, pizza.objekte(), zuege.objekte(), radtour.objekte()).sort((a, b) => a.z - b.z);
     for (const e of alles) e.malen(ctx, t);
     feuerSchein(t);
     KW.partikelMalen(ctx);

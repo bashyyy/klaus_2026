@@ -403,6 +403,68 @@
     return { bild: c, ax: Math.round(cx), ay: H - 1 };
   }
 
+  // ================= Radlader =================
+  // Gelber Radlader von der Seite: große schwarze Räder, Kabine hinten, Schaufel vorne links
+  function malRadlader() {
+    const W = 34, H = 22;
+    const c = KW.canvas(W, H), g = c.getContext('2d');
+    const r = (f, x, y, w, h) => { g.fillStyle = f; g.fillRect(x, y, w, h); };
+    const gelb = '#f2b705', hell = '#ffd43b', dunkel = '#c48f00';
+    // Schaufel vorne (links)
+    r('#5b5f66', 0, 14, 7, 5); r('#7d828a', 1, 14, 5, 1); r('#3f4247', 0, 18, 7, 1);
+    // Hubarme
+    r(dunkel, 5, 11, 9, 2); r(gelb, 6, 11, 7, 1);
+    // Motorhaube / Rahmen
+    r(gelb, 9, 11, 23, 6); r(hell, 9, 11, 23, 1); r(dunkel, 9, 16, 23, 1);
+    r('#2b2b2b', 26, 12, 5, 1); r('#2b2b2b', 26, 14, 5, 1); // Kühlergitter hinten
+    // Kabine
+    r(gelb, 17, 2, 10, 10); r(hell, 17, 2, 10, 1);
+    r('#9ad1ff', 18, 4, 3, 5); r('#9ad1ff', 22, 4, 4, 5); r('#e4f5fc', 18, 4, 1, 2);
+    r(dunkel, 21, 3, 1, 8);
+    r('#ff8a1f', 21, 0, 2, 2); // Rundumleuchte
+    // Räder
+    const rad = (cx) => {
+      for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+        const d = Math.hypot(x - 3.5, y - 3.5);
+        if (d <= 3.9) r(d < 1.4 ? '#b0b4ba' : d < 2.2 ? '#3a3a3a' : '#1c1c1c', cx - 4 + x, 14 + y, 1, 1);
+      }
+    };
+    rad(11); rad(27);
+    return KW.kontur(c, 0.7);
+  }
+
+  // ================= Hohes Ufergras =================
+  function malGrasbusch(seed, hoch) {
+    const rnd = KW.rng(seed);
+    const w = 7, h = hoch;
+    const c = KW.canvas(w, h), g = c.getContext('2d');
+    const farben = ['#3e7d34', '#4f9a3c', '#5fae45', '#2f6a2a', '#7cc05a'];
+    for (let i = 0; i < 9; i++) {
+      const x0 = 1 + rnd() * 5, len = h * (0.55 + rnd() * 0.45), neig = (rnd() - 0.5) * 2.5;
+      g.fillStyle = farben[Math.floor(rnd() * farben.length)];
+      for (let t = 0; t < len; t++) {
+        const x = Math.round(x0 + neig * (t / len) * (t / len)), y = h - 1 - t;
+        g.fillRect(x, y, 1, 1);
+      }
+      if (rnd() < 0.3) { g.fillStyle = '#c9b46a'; g.fillRect(Math.round(x0 + neig), Math.round(h - len), 1, 1); } // Rispe
+    }
+    return c;
+  }
+
+  // ================= Bierkiste =================
+  const BIERKISTE = [
+    '.c.c.c.c.',
+    'cKcKcKcKc',
+    'GGGGGGGGG',
+    'GgGGGGGgG',
+    'GGwwwwwGG',
+    'GGGGGGGGG',
+    'ggggggggg',
+  ];
+  function malBierkiste() {
+    return KW.kontur(KW.ausText(BIERKISTE, { G: '#2e7d32', g: '#1f5a23', w: '#f2e6c4', c: '#d4a017', K: '#6b3d14' }), 0.7);
+  }
+
   // ================= Erdhaufen =================
   function malErdhaufen(w, h) {
     const c = KW.paint(w, h, (x, y) => {
@@ -597,43 +659,95 @@
       welt.schatten.push({ x: x + 3, y: y - 1, rx: r * 0.9, ry: r * 0.4 });
     }
 
+    // --- Hohes Gras entlang des ganzen linken Ufers, nur an der Badestelle eine Lücke ---
+    {
+      const G = KW.Gelaende, S = KW.SICHT;
+      let seed = 300;
+      for (let y = S.y - 4; y < S.y + S.h + 12; y += 3) {
+        if (Math.abs(y - G.BADESTELLE.y) <= G.BADESTELLE.halb + 2) continue;
+        const gb = malGrasbusch(seed++, 8 + (seed % 4));
+        const x = Math.round(G.uferL(y) - 5 + (seed % 3) - 1);
+        E.push(bildEntity(gb, x, y, 3, gb.height - 1));
+      }
+      // auch am rechten Ufer hohes Gras
+      for (let y = 150; y < S.y + S.h + 12; y += 4) {
+        const gb = malGrasbusch(seed++, 7 + (seed % 4));
+        E.push(bildEntity(gb, Math.round(G.uferR(y) + 5), y, 3, gb.height - 1));
+      }
+    }
+
+    // --- mehr Grün am gegenüberliegenden Ufer ---
+    for (const [x, y, r, seed] of [[350, 192, 10, 45], [366, 270, 11, 47]]) {
+      const t = malBaum(r, seed);
+      E.push(bildEntity(t.bild, x, y, t.ax, t.ay));
+      welt.schatten.push({ x: x + 3, y: y - 1, rx: r * 0.9, ry: r * 0.4 });
+    }
+    for (const [x, y, rx, ry, seed] of [[352, 232, 7, 5, 69], [372, 186, 6, 4, 73], [346, 210, 5, 4, 75], [358, 254, 5, 3, 77], [336, 236, 5, 3, 79]]) {
+      const b = malBusch(rx, ry, seed);
+      E.push(bildEntity(b.bild, x, y, b.ax, b.ay));
+    }
+
+    // --- Bierkisten neben rotem und grünem Zelt und neben dem Pavillon ---
+    {
+      const kiste = malBierkiste();
+      for (const [x, y] of [[193, 252], [266, 200], [252, 214]]) {
+        E.push(bildEntity(kiste, x, y, 4, kiste.height - 1));
+        hindernis(x - 4, y - 3, x + 4, y + 1);
+        welt.schatten.push({ x: x + 1, y, rx: 5, ry: 1.5 });
+      }
+    }
+
     // --- Büsche am gegenüberliegenden Ufer unten rechts ---
     for (const [x, y, rx, ry, seed] of [[340, 268, 9, 6, 61], [368, 246, 8, 5, 63], [366, 206, 7, 5, 65], [332, 250, 6, 4, 67]]) {
       const b = malBusch(rx, ry, seed);
       E.push(bildEntity(b.bild, x, y, b.ax, b.ay));
     }
 
-    // --- Baustelle: Bagger (gelb), großer Busch (schwarz), Baugrube mit Erdhaufen (rot) ---
+    // --- Baustelle: Radlader auf der großen Erdfläche, Bagger an der Baugrube oben rechts ---
     {
-      const b = malBagger();
-      const bx = 163, by = 134;
-      E.push(bildEntity(b, bx, by, 20, b.height - 1));
-      hindernis(bx - 19, by - 8, bx + 18, by + 1);
-      welt.schatten.push({ x: bx - 4, y: by, rx: 16, ry: 3 });
-      // flache Erdstelle links unterhalb des Baggers
-      const fl = { x: 147, y: 149, rx: 13, ry: 6, flach: true };
+      // flache Erdfläche unter dem Radlader, reicht bis zum Baum darüber
+      const fl = { x: 158, y: 127, rx: 20, ry: 23, flach: true };
       welt.gruben.push(fl);
-      hindernis(fl.x - fl.rx, fl.y - fl.ry, fl.x + fl.rx, fl.y + fl.ry - 2);
+      const b = malRadlader();
+      const bx = 160, by = 132;
+      E.push(bildEntity(b, bx, by, b.width >> 1, b.height - 1));
+      hindernis(fl.x - fl.rx, fl.y - fl.ry + 4, fl.x + fl.rx, fl.y + fl.ry - 2);
+      welt.schatten.push({ x: bx + 2, y: by, rx: 15, ry: 3 });
     }
     {
+      // großer Busch: weiter links unter dem großen Baum
       const b = malBusch(15, 10, 31);
-      const bx = 258, by = 161;
+      const bx = 248, by = 163;
       E.push(bildEntity(b.bild, bx, by, b.ax, b.ay));
       hindernis(bx - 13, by - 7, bx + 13, by + 1);
       welt.schatten.push({ x: bx + 3, y: by - 1, rx: 15, ry: 4 });
     }
     {
-      const gr = { x: 260, y: 104, rx: 20, ry: 10 };
+      // Busch hinter dem Palettenstapel und kleiner Strauch zwischen Klo und Paletten
+      const b = malBusch(9, 6, 33);
+      E.push(bildEntity(b.bild, 199, 172, b.ax, b.ay));
+      hindernis(192, 167, 206, 173);
+      const k = malBusch(4, 3, 35);
+      E.push(bildEntity(k.bild, 219, 179, k.ax, k.ay));
+    }
+    {
+      // Baugrube oben rechts, nach unten verlängert, Bagger links daneben
+      const gr = { x: 260, y: 108, rx: 20, ry: 14 };
       welt.gruben.push(gr);
       hindernis(gr.x - gr.rx - 1, gr.y - gr.ry - 1, gr.x + gr.rx + 1, gr.y + gr.ry + 1);
+      const bg = malBagger();
+      const bx = 224, by = 116; // unterhalb des Rätsel-Knopfs, Schaufel greift in die Grube
+      E.push(bildEntity(bg, bx, by, 20, bg.height - 1));
+      hindernis(bx - 19, by - 8, bx + 18, by + 1);
+      welt.schatten.push({ x: bx - 4, y: by, rx: 16, ry: 3 });
       const h = malErdhaufen(20, 10);
-      const hx = 230, hy = 108;
+      const hx = 197, hy = 108;
       E.push(bildEntity(h, hx, hy, 10, h.height - 1));
       hindernis(hx - 10, hy - 5, hx + 10, hy + 1);
       const h2 = malErdhaufen(12, 6);
-      E.push(bildEntity(h2, 222, 114, 6, h2.height - 1));
+      E.push(bildEntity(h2, 189, 116, 6, h2.height - 1));
       welt.schatten.push({ x: hx + 2, y: hy, rx: 12, ry: 2.5 });
-      welt.baustelle = { x: 245, y: 120 };
+      welt.baustelle = { x: 245, y: 126 };
     }
 
     // --- Zelte (schwarze Kreise) ---

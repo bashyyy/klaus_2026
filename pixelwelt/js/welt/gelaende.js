@@ -9,6 +9,9 @@
   // Linkes Ufer etwas nach rechts gerückt (Fluss schmaler), davor eine Böschung mit kleinen Bäumen
   const UFER_L = [[108, 420], [124, 378], [140, 330], [181, 278], [209, 272], [286, 195], [341, 130], [415, 40], [458, -20], [488, -60]];
   G.BOESCHUNG = 11; // Breite der Böschung vor dem linken Ufer
+  // Einzige Lücke im hohen Ufergras: hier (oben neben den Autos) geht man baden
+  G.BADESTELLE = { y: 134, halb: 7 };
+  G.inBadestelle = (y) => Math.abs(y - G.BADESTELLE.y) <= G.BADESTELLE.halb;
   const UFER_R = [[200, 420], [215, 378], [275, 300], [350, 205], [425, 110], [520, -20], [560, -80]];
 
   function xBei(poly, y) {
@@ -215,8 +218,8 @@
     const r = KW.rng(77);
     for (const seite of ['L', 'R']) {
       for (let y = -10; y < KW.H + 10; ) {
-        y += 3 + Math.floor(r() * 9);
-        if (seite === 'L' && y > 150 && y < 285) continue; // am Camp frei lassen
+        y += 2 + Math.floor(r() * 5); // etwas dichter als früher
+        if (seite === 'L' && G.inBadestelle(y)) continue; // Badestelle frei lassen
         const x = Math.round(seite === 'L' ? G.uferL(y) - 1 : G.uferR(y) + 1);
         const n = 2 + Math.floor(r() * 3);
         for (let i = 0; i < n; i++) {

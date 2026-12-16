@@ -53,13 +53,13 @@
           break;
         }
         case 'baden': {
-          // bis direkt ans Wasser; dort Kleider ablegen und rein
-          const y = KW.rand(100, 172);
+          // nur durch die Lücke im Ufergras (oben neben den Autos); dort Kleider ablegen und rein
+          const y = G.BADESTELLE.y + KW.rand(-3, 3);
           return { x: G.uferL(y) - 1, y, dauer: KW.rand(10, 20), baden: true };
         }
         case 'ufer': {
           const y = KW.rand(100, 175);
-          const x = G.uferL(y) - 7;
+          const x = G.uferL(y) - 12; // vor dem hohen Ufergras
           z = { x, y, dauer: KW.rand(6, 15), blickZu: { x: x + 30, y: y + 5 } };
           break;
         }
