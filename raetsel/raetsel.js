@@ -77,6 +77,7 @@
     e.preventDefault();
     aktiverPointer = e.pointerId;
     if (svg.setPointerCapture) svg.setPointerCapture(e.pointerId);
+    if (window.FehlerSounds) FehlerSounds.entsperren();
     zuruecksetzen();
     besuche(start);
     letztePos = pos;
@@ -146,6 +147,7 @@
       zaehlerEl.textContent = fehlversuche;
       try { sessionStorage.setItem(ZAEHLER_KEY, String(fehlversuche)); } catch (e) { /* egal */ }
       svg.classList.add('fehler');
+      if (window.FehlerSounds) FehlerSounds.zufall();
       zeigeMeldung('Fehlversuch, versuche es noch einmal', 'fehler-text');
       if (navigator.vibrate) navigator.vibrate(200);
       setTimeout(function () {
