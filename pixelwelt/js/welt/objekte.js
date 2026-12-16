@@ -472,6 +472,38 @@
     });
   }
 
+  // ================= Kanalrohre =================
+  // Große leere Betonrohre, längs von oben nach unten gelagert: Öffnungen zeigen zu uns.
+  // Unten drei Rohre, oben zwei in den Mulden (wie ein Rohrlager auf der Baustelle).
+  function malKanalrohre() {
+    const r = 4.2, L = 7, w = 26, h = 25;
+    // Mittelpunkte der Öffnungen (alle in einer Ebene vorn): unten drei, oben zwei in den Mulden
+    const rohre = [{ cx: 4.5, cy: 19.5 }, { cx: 13, cy: 19.5 }, { cx: 21.5, cy: 19.5 }, { cx: 8.75, cy: 12.2 }, { cx: 17.25, cy: 12.2 }];
+    const c = KW.paint(w, h, (x, y) => {
+      const px = x + 0.5, py = y + 0.5;
+      // 1. Stirnseiten (vorn, überdecken alles)
+      for (const p of rohre) {
+        const d = Math.hypot(px - p.cx, py - p.cy) / r;
+        if (d > 1) continue;
+        if (d > 0.68) { // Betonrand, oben links heller
+          const licht = (p.cx - px) + (p.cy - py);
+          return licht > 1 ? '#dcd9d1' : licht > -1.5 ? '#c3c0b8' : '#a3a098';
+        }
+        // dunkles Inneres, unten etwas heller (Licht fällt hinein)
+        return py - p.cy > 1.2 ? '#6a675f' : py - p.cy > -0.5 ? '#4f4c46' : '#3a3834';
+      }
+      // 2. Rohrkörper nach hinten (oben im Bild), nur wo keine Stirnseite ist
+      for (const p of rohre) {
+        const dx = (px - p.cx) / r;
+        if (Math.abs(dx) > 1 || py > p.cy || py < p.cy - L - r * Math.sqrt(1 - dx * dx) * 0.55) continue;
+        const hash = KW.hash2(x, y, 71);
+        return dx < -0.4 ? '#bfbcb4' : dx < 0.35 ? (hash < 0.15 ? '#a5a29a' : '#afaca4') : '#918e86';
+      }
+      return null;
+    });
+    return { bild: KW.kontur(c, 0.72), ax: w >> 1, ay: h - 1 };
+  }
+
   // kleine Noten (5 Pixel hoch)
   const NOTE = ['.XX', '.X.', '.X.', 'XX.', 'XX.'];
 
@@ -673,6 +705,15 @@
       },
     });
     hindernis(fx - 9, fy - 5, fx + 9, fy + 5);
+
+    // --- Kanalrohre zwischen kleinem Baum und Erdstelle beim Bagger ---
+    {
+      const k = malKanalrohre();
+      const kx = 145, ky = 181;
+      E.push(bildEntity(k.bild, kx, ky, k.ax, k.ay));
+      hindernis(kx - k.ax, ky - 18, kx - k.ax + k.bild.width, ky + 1);
+      welt.schatten.push({ x: kx + 3, y: ky, rx: 14, ry: 3 });
+    }
 
     // --- Boombox neben dem Lagerfeuer, Noten schweben nach links oben weg ---
     {
