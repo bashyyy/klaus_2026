@@ -6,7 +6,7 @@
   const KW = window.KW;
   const G = KW.Gelaende;
 
-  const STANDARD_VORLIEBEN = { stuhl: 2, feuer: 2, zelt: 1, auto: 1, ufer: 1, baum: 1, holz: 1, klo: 2.5, pinkeln: 2.5, baden: 1, dart: 1.5, wohnwagen: 1, wiese: 2 };
+  const STANDARD_VORLIEBEN = { stuhl: 2, feuer: 2, zelt: 1, auto: 1, ufer: 1, baum: 1, holz: 0.15, klo: 2.5, pinkeln: 2.5, baden: 1, dart: 1.5, wohnwagen: 1, wiese: 2 };
   const GEHEN = ['gehen1', 'stehen', 'gehen2', 'stehen'];
 
   function gewichtetWaehlen(gewichte) {
@@ -67,7 +67,8 @@
           z = { x: welt.baum.x + j(16), y: welt.baum.y + 6 + j(3), dauer: KW.rand(5, 12) };
           break;
         case 'holz':
-          z = { x: welt.holz.x + j(6), y: welt.holz.y + j(1), dauer: KW.rand(3, 8), blickZu: { x: welt.holz.x, y: welt.holz.y - 15 } };
+          // Palette holen und danach ins Feuer werfen
+          z = { x: welt.holz.x + j(4), y: welt.holz.y + j(1), dauer: 0.9, blickZu: { x: welt.holz.x, y: welt.holz.y - 15 }, palette: true };
           break;
         case 'klo':
           // bis vor die Tür, dann rein (unsichtbar), beim Rauskommen Duftwolke
@@ -187,7 +188,17 @@
       this.pizza = 'gerufen';
     }
 
+    paletteZumFeuer() {
+      this.palette = 'traegt';
+      const ziel = KW.zielFinden(this.welt, 'feuer');
+      const pfad = this.wegZu(ziel.x, ziel.y);
+      if (!pfad || !pfad.length) { this.palette = null; this.neuesZiel(); return; }
+      ziel.werfen = true;
+      this.ziel = ziel; this.pfad = pfad; this.zustand = 'gehen';
+    }
+
     pizzaHolen() {
+      this.palette = null; this.wurfPalette = null; // Palette fallen lassen, Pizza geht vor
       if (!this.pizzaDienst.aktiv()) { this.pizza = null; return; } // Lieferant schon weg
       const a = this.pizzaDienst.ausgabePunkt();
       this.aufstehen();
@@ -288,6 +299,18 @@
         this.bissTimer = KW.rand(1, 3);
         if (Math.random() < 0.6) this.blase = { text: KW.pick(['Mmmh, Pizza!', 'Lecker!', 'Mjam!']), rest: 2.5 };
       }
+      if (z.palette) { // kurz bücken, Palette nehmen, dann zum Feuer
+        this.schauen(z.blickZu);
+        this.palette = 'holen';
+        this.zustand = 'warten'; this.timer = z.dauer;
+        return;
+      }
+      if (z.werfen && this.palette === 'traegt') {
+        this.schauen(this.welt.feuer);
+        this.zustand = 'werfen';
+        this.wurfPalette = { t: 0, von: { x: this.x, y: this.oben() + 8 } };
+        return;
+      }
       if (z.dart) {
         this.zustand = 'dart';
         this.ansicht = 'hinten';
@@ -340,6 +363,13 @@
           this.y += 4;
           KW.duftwolke(this.welt.klo.x, this.welt.klo.y - 14);
         }
+      } else if (this.zustand === 'werfen') { // Palette fliegt im Bogen ins Feuer
+        this.wurfPalette.t += dt / 0.6;
+        if (this.wurfPalette.t >= 1) {
+          this.wurfPalette = null; this.palette = null;
+          if (KW.flammenStoss) KW.flammenStoss();
+          this.zustand = 'warten'; this.timer = KW.rand(3, 5); // zuschauen
+        }
       } else if (this.zustand === 'dart') {
         this.dartUpdate(dt);
       } else if (this.zustand === 'pinkeln') {
@@ -367,7 +397,8 @@
           this.blick = KW.pick(['C', 'C', 'L', 'R']);
         }
         if (this.timer <= 0) {
-          if (this.pizza === 'hat') { this.pizzaEssenGehen(); }
+          if (this.palette === 'holen') { this.paletteZumFeuer(); }
+          else if (this.pizza === 'hat') { this.pizzaEssenGehen(); }
           else {
             if (this.pizza === 'isst') this.pizza = null; // aufgegessen
             this.aufstehen();
@@ -607,6 +638,7 @@
         this.flasche(ctx, px - halb - 1, top);
       }
       if (this.zustand === 'pinkeln') this.strahlMalen(ctx);
+      this.paletteMalen(ctx, px, top);
       this.dartMalen(ctx);
     }
 
@@ -634,6 +666,19 @@
       ctx.fillStyle = '#d39b4a'; ctx.fillRect(sx - 1, sy, 1, 2);
       ctx.fillStyle = '#f4c542'; ctx.fillRect(sx, sy, 2, 1); ctx.fillRect(sx, sy + 1, 1, 1);
       ctx.fillStyle = '#c0392b'; ctx.fillRect(sx + 1, sy, 1, 1);
+    }
+
+    // Palette vor dem Bauch tragen bzw. im Bogen ins Feuer fliegen lassen
+    paletteMalen(ctx, px, top) {
+      if (!KW.PALETTE) KW.PALETTE = KW.Objekte.malPalette();
+      const b = KW.PALETTE;
+      if (this.palette === 'traegt' && this.zustand === 'gehen') {
+        ctx.drawImage(b, px - 4, top + 8);
+      } else if (this.zustand === 'werfen' && this.wurfPalette) {
+        const w = this.wurfPalette, t = Math.min(1, w.t), f = this.welt.feuer;
+        const x = w.von.x + (f.x - w.von.x) * t, y = w.von.y + (f.y - 6 - w.von.y) * t - Math.sin(t * Math.PI) * 14;
+        ctx.drawImage(b, Math.round(x - 4), Math.round(y - 1));
+      }
     }
 
     // Bierflasche in der Hand; extras.bier: true (grün) oder eine Farbe, z. B. '#6b3d14' (braun)

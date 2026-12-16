@@ -73,14 +73,26 @@
   }
 
   // ---------- Feuer: Funken, Rauch, Schein ----------
+  // Flammenstoß, wenn eine Palette ins Feuer fliegt
+  let stoss = 0;
+  KW.flammenStoss = function () {
+    stoss = 1.4;
+    const f = welt.feuer;
+    for (let i = 0; i < 45; i++) KW.partikelNeu({ x: f.x + KW.rand(-6, 6), y: f.y - 6, vx: KW.rand(-16, 16), vy: KW.rand(-55, -22), leben: KW.rand(0.6, 1.3), farbe: KW.pick(['#ffd23a', '#ff8a1f', '#fff1a8']) });
+  };
   function feuerUpdate(dt) {
     const f = welt.feuer;
+    if (stoss > 0) {
+      stoss -= dt;
+      const n = Math.round(dt * 140 * Math.min(1, stoss));
+      for (let i = 0; i < n; i++) KW.partikelNeu({ x: f.x + KW.rand(-5, 5), y: f.y - KW.rand(6, 12), vx: KW.rand(-5, 5), vy: KW.rand(-42, -20), leben: KW.rand(0.4, 0.9), farbe: KW.pick(['#ffd23a', '#ff8a1f', '#ff5a1a', '#fff1a8']), groesse: 3, wachsen: -2.5 });
+    }
     if (Math.random() < dt * 7) KW.partikelNeu({ x: f.x + KW.rand(-3, 3), y: f.y - 8, vx: KW.rand(-4, 4), vy: KW.rand(-26, -14), leben: KW.rand(0.5, 1.1), farbe: Math.random() < 0.5 ? '#ffd23a' : '#ff8a1f' });
     if (Math.random() < dt * 5) KW.partikelNeu({ x: f.x + KW.rand(-2, 2), y: f.y - 14, vx: KW.rand(1, 5), vy: KW.rand(-9, -6), leben: KW.rand(2, 3.5), farbe: '#9a9a9a', alpha: 0.45, wind: 1.5, groesse: 1, wachsen: 2 });
   }
   function feuerSchein(t) {
     const f = welt.feuer;
-    const r = 36 + Math.sin(t * 7) * 1.5 + Math.sin(t * 13) * 1;
+    const r = 36 + Math.sin(t * 7) * 1.5 + Math.sin(t * 13) * 1 + Math.max(0, stoss) * 16;
     const g = ctx.createRadialGradient(f.x, f.y - 5, 2, f.x, f.y - 5, r);
     g.addColorStop(0, 'rgba(255,170,60,0.30)');
     g.addColorStop(1, 'rgba(255,140,40,0)');

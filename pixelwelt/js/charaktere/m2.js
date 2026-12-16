@@ -11,7 +11,7 @@ KW.Charaktere.anmelden({
     bier: '#6b3d14',
   },
   tempo: 16,
-  vorlieben: { feuer: 3, stuhl: 2, holz: 1, auto: 1 },
+  vorlieben: { feuer: 3, stuhl: 2, auto: 1 },
   saetze: ['Scusi'],
   sprechen: { pause: [12, 28], dauer: 3 },
 });

@@ -228,22 +228,31 @@
 
   // ================= Holzstapel =================
   // Gestapelte Scheite: Stirnseiten vorne, Rinde nach hinten extrudiert.
+  // Kleiner Stapel Holzpaletten (so groß wie der frühere Holzstoß): oben die Lattenfläche
+  // in Schrägsicht, darunter vier Paletten von vorn mit Klötzen und Lücken.
+  const PALETTEN = [
+    '...LlLlLlLlLlL',
+    '..LlLlLlLlLlLs',
+    '.LlLlLlLlLlLss',
+    'LLLLLLLLLLLLss',
+    'KdddKKddKKdddK',
+    'LLLLLLLLLLLLLs',
+    'KdddKKddKKdddK',
+    'LLLLLLLLLLLLLs',
+    'KdddKKddKKdddK',
+    'LLLLLLLLLLLLLs',
+    'KdddKKddKKdddK',
+    'LLLLLLLLLLLLL.',
+  ];
   function malHolzstapel() {
-    const reihen = [[2, 6, 10], [4, 8], [6]]; // Mittelpunkte x pro Reihe, unten nach oben
-    const kreise = [];
-    reihen.forEach((xs, r) => xs.forEach((x) => kreise.push({ x, y: 11 - r * 3.6 - 2 })));
-    const innen = (x, y) => kreise.some((k) => (x - k.x) ** 2 + (y - k.y) ** 2 <= 4.2);
-    const naechster = (x, y) => kreise.reduce((a, k) => ((x - k.x) ** 2 + (y - k.y) ** 2 < (x - a.x) ** 2 + (y - a.y) ** 2 ? k : a));
-    return extrudieren(13, 12, innen, 7, 1, -0.5,
-      (x, y) => {
-        const k = naechster(x, y);
-        const d = (x - k.x) ** 2 + (y - k.y) ** 2;
-        if (d <= 0.6) return '#b07a40';
-        if (d <= 2.2) return '#e3b273';
-        return '#c8955a';
-      },
-      (qx, qy, s) => (s % 3 === 0 ? '#4e3019' : KW.hash2(qx, qy + s, 40) < 0.5 ? '#6b4423' : '#7a5030'));
+    const pal = { L: '#d2a466', l: '#b88a50', s: '#9c7444', K: '#a87a45', d: '#3a2818' };
+    const bild = KW.kontur(KW.ausText(PALETTEN, pal), 0.65);
+    return { bild, ax: 6, ay: bild.height - 1 };
   }
+  // eine einzelne Palette zum Tragen und Werfen (8 x 3)
+  O.malPalette = function () {
+    return KW.kontur(KW.ausText(['LLLLLLLL', 'KddKKddK', 'LLLLLLLL'], { L: '#d2a466', K: '#a87a45', d: '#3a2818' }), 0.7);
+  };
 
   // ================= Klo-Stehzelt =================
   function malKlozelt() {
