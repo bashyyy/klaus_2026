@@ -1,7 +1,7 @@
 # Charaktere
 
 Jede Figur liegt in einer eigenen Datei (`rudi.js`, `sven.js`, …). Der gemeinsame
-Bauplan (`_bauplan.js`) macht daraus die Bilder fürs Stehen, Gehen und Sitzen,
+Bauplan (`bauplan.js`) macht daraus die Bilder fürs Stehen, Gehen und Sitzen,
 von vorne und von hinten. Das Verhalten (wohin jemand läuft, wie lange er
 sitzt) steckt für alle gleich in `js/welt/bewohner.js`.
 
