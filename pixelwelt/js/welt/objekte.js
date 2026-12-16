@@ -410,6 +410,30 @@
     return KW.kontur(c, 0.7);
   }
 
+  // ================= Boombox =================
+  // Ghettoblaster mit zwei Lautsprechern, Kassettenfach, Griff und Antenne
+  const BOOMBOX = [
+    '.........a...',
+    '..GGGGGGGa...',
+    '..G.....Ga...',
+    'KKKKKKKKKKKKK',
+    'KRRRKcccKRRRK',
+    'RrrrRKKKRrrrR',
+    'RrMrRkskRrMrR',
+    'RrrrRKKKRrrrR',
+    'KRRRKKKKKRRRK',
+    'KKKKKKKKKKKKK',
+  ];
+  function malBoombox(puls) {
+    const pal = {
+      K: '#3a3d44', k: '#26282d', G: '#7a7d85', a: '#b8bcc4', c: '#9ad1ff', s: '#e0e0e0',
+      R: '#1c1d21', r: puls ? '#5a5f6b' : '#474b55', M: puls ? '#d0d4dc' : '#8a8f99',
+    };
+    return KW.kontur(KW.ausText(BOOMBOX, pal), 0.7);
+  }
+  // kleine Noten (5 Pixel hoch)
+  const NOTE = ['.XX', '.X.', '.X.', 'XX.', 'XX.'];
+
   // ================= Hilfen =================
   function bildEntity(bild, x, y, ax, ay, z) {
     return {
@@ -570,6 +594,31 @@
       },
     });
     hindernis(fx - 9, fy - 5, fx + 9, fy + 5);
+
+    // --- Boombox neben dem Lagerfeuer, mit hüpfenden Noten ---
+    {
+      const bx = 167, by = 228;
+      const bilder = [malBoombox(false), malBoombox(true)];
+      E.push({
+        z: by,
+        malen(ctx, t) {
+          t = Math.max(0, t);
+          const schlag = Math.floor(t * 4) % 2; // Takt
+          ctx.drawImage(bilder[schlag], bx - 7, by - 11 + (schlag && Math.floor(t * 2) % 4 === 0 ? -1 : 0));
+          for (let k = 0; k < 3; k++) {
+            const ph = (t * 0.45 + k / 3) % 1;
+            const nx = Math.round(bx + 2 + ph * 10 + Math.sin(t * 3 + k * 2) * 2), ny = Math.round(by - 15 - ph * 16);
+            ctx.globalAlpha = Math.min(1, (1 - ph) * 1.6);
+            ctx.fillStyle = ['#2b2b2b', '#c0392b', '#2e5c9a'][k];
+            NOTE.forEach((row, yy) => { for (let xx = 0; xx < 3; xx++) if (row[xx] === 'X') ctx.fillRect(nx + xx, ny + yy, 1, 1); });
+          }
+          ctx.globalAlpha = 1;
+        },
+      });
+      hindernis(bx - 7, by - 4, bx + 7, by + 1);
+      welt.schatten.push({ x: bx + 1, y: by, rx: 8, ry: 2 });
+      welt.boombox = { x: bx, y: by };
+    }
 
     const STUHL_FARBEN = ['#2e86c1', '#c0392b', '#27ae60', '#8e44ad', '#f39c12', '#16a085'];
     const winkel = [200, 245, 290, 335, 120, 60];

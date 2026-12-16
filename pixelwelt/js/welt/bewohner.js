@@ -6,7 +6,7 @@
   const KW = window.KW;
   const G = KW.Gelaende;
 
-  const STANDARD_VORLIEBEN = { stuhl: 2, feuer: 2, zelt: 1, auto: 1, ufer: 1, baum: 1, holz: 1, klo: 1, baugrube: 1, wohnwagen: 1, wiese: 2 };
+  const STANDARD_VORLIEBEN = { stuhl: 2, feuer: 2, zelt: 1, auto: 1, ufer: 1, baum: 1, holz: 1, klo: 1, pinkeln: 1, baden: 1, wohnwagen: 1, wiese: 2 };
   const GEHEN = ['gehen1', 'stehen', 'gehen2', 'stehen'];
 
   function gewichtetWaehlen(gewichte) {
@@ -66,10 +66,17 @@
           // bis vor die Tür, dann rein (unsichtbar), beim Rauskommen Duftwolke
           z = { x: welt.klo.x, y: welt.klo.y - 4, dauer: KW.rand(4, 9), klo: true };
           break;
-        case 'baugrube': {
-          // an den Südrand der Baugrube, mit dem Rücken zum Betrachter
-          const gr = KW.pick(welt.gruben); // tiefe Baugrube oder flache Erdstelle beim Bagger
-          z = { x: gr.x + j(gr.rx * 0.6), y: gr.y + gr.ry + 4, dauer: KW.rand(4, 7), pinkeln: true };
+        case 'baugrube':
+        case 'pinkeln': {
+          // Mit dem Rücken zum Betrachter: manchmal in die Baugrube/Erdstelle,
+          // sonst irgendwo auf der Wiese, aber nie im Lager (KW.PINKELVERBOT)
+          if (Math.random() < 0.35) {
+            const gr = KW.pick(welt.gruben);
+            z = { x: gr.x + j(gr.rx * 0.6), y: gr.y + gr.ry + 4, dauer: KW.rand(4, 7), pinkeln: true };
+          } else {
+            const p = KW.pinkelPunkt(welt);
+            z = p && Object.assign(p, { dauer: KW.rand(4, 7), pinkeln: true });
+          }
           break;
         }
         case 'wohnwagen':
@@ -94,6 +101,22 @@
     for (let i = 0; i < 4; i++) {
       KW.partikelNeu({ x: x + KW.rand(-5, 5), y: y + KW.rand(-4, 4), vx: KW.rand(-12, 12), vy: KW.rand(-10, 4), leben: KW.rand(7, 9), farbe: '#1d1d1d', alpha: 1, wind: KW.rand(-20, 20) });
     }
+  };
+
+  // Rund ums Lager (Feuer, Zelte, Wohnwagen) wird nicht gepinkelt
+  KW.PINKELVERBOT = { x: 211, y: 212, rx: 97, ry: 68 };
+  KW.imLager = function (x, y) {
+    const v = KW.PINKELVERBOT, dx = (x - v.x) / v.rx, dy = (y - v.y) / v.ry;
+    return dx * dx + dy * dy < 1;
+  };
+  KW.pinkelPunkt = function (welt) {
+    const s = KW.SICHT;
+    for (let i = 0; i < 300; i++) {
+      const x = KW.rand(s.x + 70, s.x + s.w - 20), y = KW.rand(s.y + 14, s.y + s.h - 6);
+      if (KW.imLager(x, y) || x < G.heckeR(y) + 6 || x > G.uferL(y) - 6) continue;
+      if (welt.wege.frei(x, y) && welt.wege.frei(x + 6, y - 6)) return { x, y };
+    }
+    return null;
   };
 
   KW.zufallsPunkt = function (welt) {
@@ -245,7 +268,7 @@
         }
       }
       this.z = this.sitz ? this.sitz.y + 0.5 : this.y;
-      if (this.ex.raucht && !this.imWasser()) this.rauchen(dt);
+      if (this.ex.raucht && this.zustand !== 'baden') this.rauchen(dt);
       this.sprechenUpdate(dt);
     }
 
@@ -266,11 +289,17 @@
         this.ansicht = 'vorne'; // im Wasser immer mit Gesicht zur Kamera (Brille sichtbar)
         this.blick = dx > 1 ? 'R' : dx < -1 ? 'L' : 'C';
       } else if (this.badPhase === 'raus') {
-        this.zustand = 'warten';
-        this.timer = KW.rand(2, 5);
+        // am Kleiderhaufen: mit dem Handtuch abtrocknen
+        this.badPhase = 'abtrocknen';
+        this.trocknen = KW.rand(4, 6);
         this.ansicht = 'vorne'; this.blick = 'C';
-        this.kleider = null;
-        return;
+      } else if (this.badPhase === 'abtrocknen') {
+        this.trocknen -= dt;
+        if (this.trocknen <= 0) {
+          this.zustand = 'warten';
+          this.timer = KW.rand(2, 5);
+          this.kleider = null;
+        }
       } else {
         this.badPhase = 'schwimmen';
         const y = Math.max(90, Math.min(178, this.y + KW.rand(-10, 10)));
@@ -301,7 +330,39 @@
       }
     }
 
-    imWasser() { return this.zustand === 'baden'; }
+    imWasser() { return this.zustand === 'baden' && this.badPhase !== 'abtrocknen'; }
+
+    // Handtuchfarbe: extras.handtuch oder zufällig, fest pro Figur
+    handtuchFarbe() {
+      if (!this.tuch) this.tuch = this.ex.handtuch || KW.pick(['#e74c3c', '#2e86c1', '#f1c40f', '#8e44ad', '#16a085', '#e67e22']);
+      return this.tuch;
+    }
+
+    // Abtrocknen: Handtuch um die Hüfte, oben wird Kopf und Rücken gerubbelt
+    malenAbtrocknen(ctx) {
+      const bild = this.badeBilder.vorne.C.stehen, h = bild.height, halb = bild.width >> 1;
+      const px = Math.round(this.x), py = Math.round(this.y), top = py - h;
+      ctx.fillStyle = 'rgba(20,40,10,0.25)';
+      ctx.fillRect(px - 3, py - 1, this.ex.kraeftig ? 9 : 7, 2);
+      ctx.drawImage(bild, px - halb, top);
+      const f = this.handtuchFarbe(), hell = KW.shade(f, 1.3), dunkel = KW.shade(f, 0.75);
+      // um die Hüfte gewickelt (bedeckt alles bis zu den Knien)
+      const w = bild.width + 2, x0 = px - halb - 1, y0 = top + h - 6;
+      ctx.fillStyle = f; ctx.fillRect(x0, y0, w, 4);
+      ctx.fillStyle = '#f4f1ea'; ctx.fillRect(x0, y0 + 1, w, 1);
+      ctx.fillStyle = dunkel; ctx.fillRect(x0 + w - 3, y0, 1, 4);
+      // zweites Handtuch: hin und her rubbeln, abwechselnd Kopf und Schultern
+      const t = this.anim * 7, aus = Math.round(Math.sin(t) * 2);
+      const kopf = Math.floor(this.anim / 1.5) % 2 === 0;
+      const ty = kopf ? top - 1 : top + 5;
+      ctx.fillStyle = f; ctx.fillRect(px - 4 + aus, ty, 8, 2);
+      ctx.fillStyle = hell; ctx.fillRect(px - 4 + aus, ty, 8, 1);
+      ctx.fillStyle = dunkel; ctx.fillRect(px - 5 + aus, ty + 1, 1, 2); ctx.fillRect(px + 4 + aus, ty + 1, 1, 2);
+      // Hände an den Tuchenden
+      ctx.fillStyle = this.def.farben.haut; ctx.fillRect(px - 5 + aus, ty + 3, 1, 1); ctx.fillRect(px + 4 + aus, ty + 3, 1, 1);
+      // ein paar Tropfen
+      if (Math.floor(t) % 3 === 0) { ctx.fillStyle = '#9fd8f5'; ctx.fillRect(px - 6 + aus, ty + 2, 1, 1); ctx.fillRect(px + 6 - aus, ty - 1, 1, 1); }
+    }
 
     kopfY() {
       if (this.imWasser()) return this.y - 10;
@@ -314,11 +375,17 @@
         ctx.fillStyle = KW.shade(f.shirt, 0.85); ctx.fillRect(k.x - 3, k.y - 2, 6, 2);
         ctx.fillStyle = f.hose; ctx.fillRect(k.x - 2, k.y - 3, 4, 1);
         ctx.fillStyle = f.schuhe || '#2b2b2b'; ctx.fillRect(k.x - 4, k.y - 1, 2, 1); ctx.fillRect(k.x + 3, k.y - 1, 2, 1);
+        if (this.badPhase !== 'abtrocknen') { // Handtuch liegt daneben bereit
+          const tf = this.handtuchFarbe();
+          ctx.fillStyle = tf; ctx.fillRect(k.x - 10, k.y - 2, 5, 3);
+          ctx.fillStyle = '#f4f1ea'; ctx.fillRect(k.x - 10, k.y - 1, 5, 1);
+        }
       }
       if (!this.badeBilder) {
         const ex = Object.assign({}, this.ex, { oberkoerperfrei: true, kappe: null });
         this.badeBilder = KW.Bauplan.bauen(Object.assign({}, this.def, { extras: ex }));
       }
+      if (this.badPhase === 'abtrocknen') { this.malenAbtrocknen(ctx); return; }
       const px = Math.round(this.x), py = Math.round(this.y);
       const wipp = Math.sin(this.anim * 3) > 0 ? 0 : 1;
       const bild = this.ansicht === 'hinten' ? this.badeBilder.hinten.stehen : this.badeBilder.vorne[this.blick].stehen;
@@ -398,7 +465,7 @@
 
     malen(ctx) {
       if (this.zustand === 'klo') return; // sitzt drin
-      if (this.imWasser()) { this.malenBaden(ctx); return; }
+      if (this.zustand === 'baden') { this.malenBaden(ctx); return; }
       const px = Math.round(this.x), top = this.oben();
       if (!this.sitz) {
         ctx.fillStyle = 'rgba(20,40,10,0.25)';
