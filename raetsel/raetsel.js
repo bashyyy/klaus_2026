@@ -231,10 +231,11 @@
 
   // Hinweise: vier Tipps, nur nacheinander freischaltbar, mit Rückfrage.
   var TIPPS = [
-    'Schau dir die beiden Punkte ganz rechts außen an: Sie liegen etwas abseits vom Rest – genau das sind die beiden Finten.',
     'Beginne beim einzelnen Punkt ganz oben links und ziehe die erste Linie schräg nach unten rechts zum nächsten Punkt.',
+    'Insgesamt brauchst du genau 7 Linien in einem einzigen Zug.',
+    'Vom oberen linken Punkt geht es einmal waagerecht nach rechts zum anderen Punkt auf derselben Höhe.',
     'Das untere Gestell besteht aus zwei gekreuzten Linien (einem X), die sich genau im mittleren Punkt treffen und unten durch eine waagerechte Linie verbunden sind.',
-    'Du wirst darauf sitzen können – perfekt für draußen, am See, beim Grillen oder auf dem Campingplatz!'
+    'Schau dir die beiden Punkte ganz rechts außen an: Sie liegen etwas abseits vom Rest – genau das sind die beiden Finten.'
   ];
   var TIPP_KEY = 'raetsel-tipps';
   var hinweise = document.getElementById('hinweise');
