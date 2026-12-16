@@ -140,6 +140,7 @@
       svg.classList.add('geloest');
       zeigeMeldung('Geschafft! Das ist der Klappstuhl.', 'erfolg-text');
       if (navigator.vibrate) navigator.vibrate([40, 60, 40]);
+      if (window.FehlerSounds) FehlerSounds.sieg();
       window.dispatchEvent(new CustomEvent('raetsel-geloest'));
     } else {
       gesperrt = true;
