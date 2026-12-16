@@ -39,7 +39,7 @@ h1 {
 
 .unterzeile { margin: .1rem 0 .5rem; font-size: 1.05rem; font-weight: bold; color: #ffd54a; }
 
-.hinweis { margin: .25rem 0 0; font-size: .95rem; opacity: .85; }
+.hinweis { margin: .25rem 0 0; font-size: .85rem; color: #9aa6b2; }
 
 .feld {
   flex: 1;
