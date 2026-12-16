@@ -9,8 +9,8 @@ sitzt) steckt für alle gleich in `js/welt/bewohner.js`.
 
 1. Neue Datei anlegen, z. B. `klaus.js` (Beispiel unten). Dateinamen nie mit `_` beginnen
    lassen, sonst liefert GitHub Pages sie nicht aus.
-2. In `pixelwelt/index.html` eine Zeile ergänzen:
-   `<script src="js/charaktere/klaus.js"></script>`
+2. In der Startseite `index.html` (im Hauptordner) eine Zeile ergänzen:
+   `<script src="pixelwelt/js/charaktere/klaus.js"></script>`
 
 ## Was man einstellen kann
 

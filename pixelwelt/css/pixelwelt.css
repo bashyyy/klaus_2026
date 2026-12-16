@@ -47,3 +47,32 @@ html, body {
   border-top: 8px solid #1d1d1d;
   border-bottom: 0;
 }
+
+/* Knopf oben: führt zum Rätsel */
+.raetsel-knopf {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  padding: 10px 20px;
+  background: #c0392b;
+  color: #fffdf5;
+  border: 3px solid #1d1d1d;
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.35);
+  font: bold 18px/1.2 "Courier New", ui-monospace, monospace;
+  letter-spacing: 0.5px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.raetsel-knopf:hover,
+.raetsel-knopf:focus-visible {
+  background: #e04a3a;
+  outline: none;
+}
+
+.raetsel-knopf:active {
+  transform: translate(calc(-50% + 2px), 2px);
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35);
+}

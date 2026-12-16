@@ -128,7 +128,14 @@
       z = kopf.concat(rumpf, beine).map((r) => '.' + r + '.');
     }
     if (ex.hut) { z[0] = '...KKKK...'; z[1] = '..kkkkkk..'; z[2] = 'KKKKKKKKKK'; }
-    if (ex.tutu) { z[11] = z[11].slice(0, 2) + 'ZZZZZZ' + z[11].slice(8); z[12] = 'ZzZzZzZzZz'; }
+    if (ex.tutu) {
+      // Tütü mit Trägern wie bei einem Badeanzug: Träger über die Schultern, Oberteil, Rock
+      const setz = (i, x, c) => { z[i] = z[i].slice(0, x) + c + z[i].slice(x + 1); };
+      for (const i of [7, 8, 9]) { setz(i, 3, 'Z'); setz(i, 6, 'Z'); }
+      z[10] = z[10].slice(0, 2) + 'ZZZZZZ' + z[10].slice(8);
+      z[11] = z[11].slice(0, 2) + 'ZZZZZZ' + z[11].slice(8);
+      z[12] = 'ZzZzZzZzZz';
+    }
     return z;
   }
 
