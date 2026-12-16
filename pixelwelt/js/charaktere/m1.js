@@ -15,4 +15,6 @@ KW.Charaktere.anmelden({
   },
   tempo: 16,
   vorlieben: { feuer: 2, stuhl: 2, wiese: 2, ufer: 1, klo: 3 },
+  saetze: ['🎶Quanto Costa die Liebe?🎶', '🎶Velocità🎶', '🎶Sophia Loreeen🎶'],
+  sprechen: { pause: [12, 28], dauer: 3.5 },
 });
