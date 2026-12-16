@@ -15,7 +15,7 @@
   const hintergrund = G.malen({ schatten: welt.schatten, trampel: welt.trampel, gruben: welt.gruben, fahrweg: welt.fahrweg });
 
   welt.wege = new KW.Wege((x, y) => {
-    if (x < S.x + 6 || x > S.x + S.w - 6 || y < S.y + 40 || y > S.y + S.h - 4) return true; // oben bleibt frei (Knopf, Bildrand)
+    if (x < S.x + 6 || x > S.x + S.w - 24 || y < S.y + 40 || y > S.y + S.h - 4) return true; // oben und rechts bleibt frei (Knopf, Bildrand)
     if (x < G.heckeR(y) + 4) return true;
     if (x > G.uferL(y) - (G.inBadestelle(y) ? 3 : 9)) return true; // hohes Ufergras, nur an der Badestelle ans Wasser
     for (const h of welt.hindernisse) if (x >= h.x0 - 2 && x <= h.x1 + 2 && y >= h.y0 - 1 && y <= h.y1 + 2) return true;

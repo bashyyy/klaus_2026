@@ -5,6 +5,7 @@
   'use strict';
   const KW = window.KW;
   const G = KW.Gelaende;
+  const BAD_UNTEN = 205; // so weit schwimmen sie flussabwärts (nach unten links)
 
   const STANDARD_VORLIEBEN = { stuhl: 2, feuer: 2, zelt: 1, auto: 1, ufer: 1, baum: 1, holz: 0.15, klo: 2.5, pinkeln: 2.5, baden: 1, dart: 1.5, wohnwagen: 1, wiese: 2 };
   const GEHEN = ['gehen1', 'stehen', 'gehen2', 'stehen'];
@@ -58,7 +59,7 @@
           return { x: G.uferL(y) - 1, y, dauer: KW.rand(10, 20), baden: true };
         }
         case 'ufer': {
-          const y = KW.rand(110, 175);
+          const y = KW.rand(140, 200); // nicht zu weit nach rechts an den Bildrand
           const x = G.uferL(y) - 12; // vor dem hohen Ufergras
           z = { x, y, dauer: KW.rand(6, 15), blickZu: { x: x + 30, y: y + 5 } };
           break;
@@ -333,7 +334,8 @@
         this.zustand = 'baden';
         this.badPhase = 'rein';
         this.kleider = { x: Math.round(this.x) - 5, y: Math.round(this.y) };
-        this.badZiel = { x: G.uferL(this.y) + KW.rand(9, 14), y: this.y + KW.rand(-3, 3) };
+        this.badZiel = { x: G.uferL(this.y) + KW.rand(7, 10), y: this.y + KW.rand(-3, 3) };
+        this.badRunter = true; // zuerst flussabwärts nach unten links, dann zurück
         this.timer = z.dauer;
         return;
       }
@@ -444,9 +446,13 @@
         this.tropfen = 5;
       } else {
         this.badPhase = 'schwimmen';
-        const y = Math.max(112, Math.min(178, this.y + KW.rand(-10, 10)));
+        // flussabwärts (nach unten links) und wieder zurück, nie weit nach rechts an den Bildrand
+        const y = this.badRunter ? Math.min(BAD_UNTEN, this.y + KW.rand(15, 30))
+                                 : Math.max(G.BADESTELLE.y, this.y - KW.rand(15, 30));
+        if (y >= BAD_UNTEN) this.badRunter = false;
+        else if (y <= G.BADESTELLE.y) this.badRunter = true;
         const l = G.uferL(y), r = G.uferR(y);
-        this.badZiel = { x: KW.rand(l + 8, Math.min(r - 8, l + 40)), y };
+        this.badZiel = { x: Math.min(KW.SICHT.x + KW.SICHT.w - 30, KW.rand(l + 6, Math.min(r - 8, l + 22))), y };
       }
     }
 
