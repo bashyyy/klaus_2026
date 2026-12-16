@@ -1,13 +1,12 @@
-// M2 – nach Alex' Foto: kurze dunkelblonde Haare, oberkörperfrei mit Lederhose
-// und Hosenträgern, dunkle Sneaker. Trinkt Bier (braune Flasche), raucht.
+// M2 – nach Alex' Foto: kurze dunkelblonde Haare, oberkörperfrei mit
+// Shorts und Badelatschen. Trinkt Bier (braune Flasche), raucht.
 KW.Charaktere.anmelden({
   name: 'M2',
-  farben: { haut: '#f0c3a0', haare: '#7a5a38', shirt: '#ffffff', hose: '#9a7748', schuhe: '#2c2f3a' },
+  farben: { haut: '#f0c3a0', haare: '#7a5a38', shirt: '#ffffff', hose: '#d9534f', schuhe: '#2e86c1' }, // schuhe = Badelatschen
   frisur: 'kurz',
   extras: {
     oberkoerperfrei: true,
     kurzeHose: true,
-    hosentraeger: '#5a4128',
     raucht: true,
     bier: '#6b3d14',
   },
