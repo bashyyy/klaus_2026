@@ -231,10 +231,10 @@
 
   // Hinweise: vier Tipps, nur nacheinander freischaltbar, mit Rückfrage.
   var TIPPS = [
-    'Die gesuchte Silhouette ist ein Möbelstück, auf dem man abends am Lagerfeuer an der Naab gerne sitzt.',
-    'Es ist ein Klappstuhl, von der Seite gesehen. Die beiden Punkte ganz rechts sind die Finten.',
-    'Die lange Schräge von oben links ist Lehne und Bein in einem. Der Sitz ist waagrecht, die Beine kreuzen sich in der Mitte, und unten verbindet eine waagrechte Linie die beiden Füße.',
-    'Die Lösung: Starte oben links und ziehe schräg hinunter bis zum Fuß rechts unten, dann waagrecht zum Fuß links unten, schräg hoch über die Mitte zum Sitz rechts und zum Schluss waagrecht zum Sitz links.'
+    'Schau dir die beiden Punkte ganz rechts außen an: Sie liegen etwas abseits vom Rest – genau das sind die beiden Finten.',
+    'Beginne beim einzelnen Punkt ganz oben links und ziehe die erste Linie schräg nach unten rechts zum nächsten Punkt.',
+    'Das untere Gestell besteht aus zwei gekreuzten Linien (einem X), die sich genau im mittleren Punkt treffen und unten durch eine waagerechte Linie verbunden sind.',
+    'Du wirst darauf sitzen können – perfekt für draußen, am See, beim Grillen oder auf dem Campingplatz!'
   ];
   var TIPP_KEY = 'raetsel-tipps';
   var hinweise = document.getElementById('hinweise');
