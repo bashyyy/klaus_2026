@@ -8,4 +8,6 @@ KW.Charaktere.anmelden({
   extras: { kraeftig: true, brille: true, bart: true, kurzeHose: true, bier: '#6b3d14' },
   tempo: 15,
   vorlieben: { baden: 4, ufer: 1, feuer: 2, stuhl: 2, auto: 1 },
+  saetze: ['Ombre!'],
+  sprechen: { pause: [12, 28], dauer: 3 },
 });
