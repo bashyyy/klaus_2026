@@ -228,4 +228,68 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && anleitung.classList.contains('offen')) anleitungZeigen(false);
   });
+
+  // Hinweise: vier Tipps, nur nacheinander freischaltbar, mit Rückfrage.
+  var TIPPS = [
+    'Schau dir die beiden Punkte ganz rechts außen an: Sie liegen etwas abseits vom Rest – genau das sind die beiden Finten.',
+    'Beginne beim einzelnen Punkt ganz oben links und ziehe die erste Linie schräg nach unten rechts zum nächsten Punkt.',
+    'Das untere Gestell besteht aus zwei gekreuzten Linien (einem X), die sich genau im mittleren Punkt treffen und unten durch eine waagerechte Linie verbunden sind.',
+    'Du wirst darauf sitzen können – perfekt für draußen, am See, beim Grillen oder auf dem Campingplatz!'
+  ];
+  var TIPP_KEY = 'raetsel-tipps';
+  var hinweise = document.getElementById('hinweise');
+  var hinweiseKnopf = document.getElementById('hinweise-knopf');
+  var tippListe = document.getElementById('tipp-liste');
+  var tippFrage = document.getElementById('tipp-frage');
+  var offeneTipps = 0;
+  try { offeneTipps = Math.min(TIPPS.length, parseInt(sessionStorage.getItem(TIPP_KEY), 10) || 0); } catch (e) { /* egal */ }
+
+  function tippsZeichnen() {
+    tippListe.textContent = '';
+    TIPPS.forEach(function (text, i) {
+      var knopf = document.createElement('button');
+      knopf.type = 'button';
+      knopf.className = 'tipp-knopf';
+      knopf.textContent = 'TIPP ' + (i + 1);
+      tippListe.appendChild(knopf);
+      if (i < offeneTipps) {
+        // bereits freigeschaltet: Text zeigen
+        knopf.classList.add('offen');
+        knopf.setAttribute('aria-disabled', 'true');
+        var p = document.createElement('p');
+        p.className = 'tipp-text';
+        p.textContent = text;
+        tippListe.appendChild(p);
+      } else if (i === offeneTipps) {
+        knopf.addEventListener('click', function () {
+          tippFrage.hidden = false;
+          document.getElementById('tipp-nein').focus();
+        });
+      } else {
+        knopf.disabled = true; // erst nach dem vorigen Tipp
+      }
+    });
+  }
+
+  function hinweiseZeigen(zeigen) {
+    tippFrage.hidden = true;
+    hinweise.classList.toggle('offen', zeigen);
+    hinweiseKnopf.setAttribute('aria-expanded', zeigen ? 'true' : 'false');
+    if (!zeigen) hinweiseKnopf.focus({ preventScroll: true });
+  }
+
+  hinweiseKnopf.addEventListener('click', function () { tippsZeichnen(); hinweiseZeigen(true); });
+  document.getElementById('hinweise-zurueck').addEventListener('click', function () { hinweiseZeigen(false); });
+  // Tippen außerhalb der Karte schließt
+  hinweise.addEventListener('click', function (e) { if (e.target === hinweise) hinweiseZeigen(false); });
+  document.getElementById('tipp-nein').addEventListener('click', function () { tippFrage.hidden = true; });
+  document.getElementById('tipp-ja').addEventListener('click', function () {
+    offeneTipps = Math.min(TIPPS.length, offeneTipps + 1);
+    try { sessionStorage.setItem(TIPP_KEY, String(offeneTipps)); } catch (e) { /* egal */ }
+    tippFrage.hidden = true;
+    tippsZeichnen();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && hinweise.classList.contains('offen')) hinweiseZeigen(false);
+  });
 })();
