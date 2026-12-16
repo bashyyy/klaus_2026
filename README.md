@@ -8,7 +8,7 @@ mit Stühlen, Bäume, Wohnwagen, Holzstapel, Klo-Stehzelt und Leute, die herumla
 rauchen, sitzen und Bier trinken. Reines HTML/CSS/JavaScript mit Canvas,
 keine Engine, kein Build-Schritt.
 
-- Ansehen: `index.html` im Hauptordner ist die Startseite mit der Pixelwelt (geht auch per Doppelklick). Oben führt der Knopf „Rätsel für Klaus“ zum Rätsel in `raetsel/`.
+- Ansehen: `index.html` im Hauptordner ist die Startseite mit der Pixelwelt (geht auch per Doppelklick). Oben führt der Knopf „Zum Rätsel“ zum Rätsel in `raetsel/`.
 - Figuren: je eine Datei in `pixelwelt/js/charaktere/`, Anleitung in
   `pixelwelt/js/charaktere/LIESMICH.md`.
 - Gelände (Fluss, Bahn, Straße): `pixelwelt/js/welt/gelaende.js`
