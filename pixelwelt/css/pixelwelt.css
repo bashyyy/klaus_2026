@@ -100,3 +100,17 @@ html, body {
   transform: translate(calc(-50% + 3px), 3px);
   box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.35);
 }
+
+/* Auf Handys (hochkant gedreht oder quer) den Knopf halb so groß machen */
+@media (hover: none) and (pointer: coarse) and (max-width: 500px), (hover: none) and (pointer: coarse) and (max-height: 500px) {
+  .raetsel-knopf {
+    top: 8px;
+    padding: 8px 18px;
+    border-width: 3px;
+    box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.35);
+    font-size: 18px;
+  }
+  .raetsel-knopf:active {
+    box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35);
+  }
+}
