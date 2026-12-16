@@ -6,7 +6,7 @@
   const KW = window.KW;
   const G = KW.Gelaende;
 
-  const STANDARD_VORLIEBEN = { stuhl: 2, feuer: 2, zelt: 1, auto: 1, ufer: 1, baum: 1, holz: 1, klo: 2.5, pinkeln: 2.5, baden: 1, wohnwagen: 1, wiese: 2 };
+  const STANDARD_VORLIEBEN = { stuhl: 2, feuer: 2, zelt: 1, auto: 1, ufer: 1, baum: 1, holz: 1, klo: 2.5, pinkeln: 2.5, baden: 1, dart: 1.5, wohnwagen: 1, wiese: 2 };
   const GEHEN = ['gehen1', 'stehen', 'gehen2', 'stehen'];
 
   function gewichtetWaehlen(gewichte) {
@@ -192,6 +192,7 @@
       const a = this.pizzaDienst.ausgabePunkt();
       this.aufstehen();
       if (this.ziel && this.ziel.stuhl && this.ziel.stuhl.belegt === this) this.ziel.stuhl.belegt = null; // war auf dem Weg zu einem Stuhl
+      this.dartAufhoeren();
       let ziel = null;
       for (let i = 0; i < 12 && !ziel; i++) {
         const z = { x: a.x + KW.rand(-9, 9), y: a.y + KW.rand(2, 7) };
@@ -257,12 +258,14 @@
     }
 
     neuesZiel() {
-      // extras.dart: spielt immer Dart im Pavillon (außer beim Pizzaessen)
-      const art = this.ex.dart && this.welt.dart ? 'dart' : gewichtetWaehlen(this.vorlieben);
+      // Darten: immer nur einer an der Scheibe; ist sie besetzt, macht man etwas anderes
+      let art = gewichtetWaehlen(this.vorlieben);
+      if (art === 'dart' && (!this.welt.dart || this.welt.dart.belegt)) art = 'wiese';
       const ziel = art === 'dart' ? { x: this.welt.dart.x, y: this.welt.dart.y, dart: true } : KW.zielFinden(this.welt, art);
       const pfad = this.wegZu(ziel.x, ziel.y);
       if (!pfad || !pfad.length) { this.timer = 1; return; }
       if (ziel.stuhl) ziel.stuhl.belegt = this;
+      if (ziel.dart) this.welt.dart.belegt = this;
       this.ziel = ziel;
       this.pfad = pfad;
       this.zustand = 'gehen';
@@ -289,6 +292,7 @@
         this.zustand = 'dart';
         this.ansicht = 'hinten';
         this.darts = []; this.wurfTimer = KW.rand(0.8, 1.6); this.wurf = null;
+        this.dartRunden = 2 + Math.floor(Math.random() * 3); // 2 bis 4 Runden, dann ist der Nächste dran
         return;
       }
       if (z.klo) {
@@ -431,11 +435,21 @@
       }
       this.wurfTimer -= dt;
       if (this.wurfTimer > 0) return;
-      if (this.darts.length >= 3) { this.darts = []; this.wurfTimer = KW.rand(1, 2); return; }
+      if (this.darts.length >= 3) {
+        this.darts = [];
+        if (--this.dartRunden <= 0) { this.dartAufhoeren(); this.zustand = 'warten'; this.timer = 0.5; this.ansicht = 'vorne'; return; }
+        this.wurfTimer = KW.rand(1, 2);
+        return;
+      }
       const b = this.welt.dart.brett;
       const px = Math.round(this.x), top = this.oben();
       this.wurf = { t: 0, von: { x: px + 3, y: top + 3 }, ziel: { x: b.x + KW.rand(-2, 2), y: b.y + KW.rand(-2, 2) } };
       this.wurfTimer = KW.rand(1.2, 2);
+    }
+
+    dartAufhoeren() {
+      if (this.welt.dart && this.welt.dart.belegt === this) this.welt.dart.belegt = null;
+      this.darts = []; this.wurf = null;
     }
 
     dartMalen(ctx) {
