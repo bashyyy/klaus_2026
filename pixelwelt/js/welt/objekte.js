@@ -665,9 +665,9 @@
     });
     hindernis(fx - 9, fy - 5, fx + 9, fy + 5);
 
-    // --- Boombox neben dem Lagerfeuer, mit hüpfenden Noten ---
+    // --- Boombox neben dem Lagerfeuer, Noten schweben nach links oben weg ---
     {
-      const bx = 167, by = 228;
+      const bx = 164, by = 219; // etwas höher, links vom Feuer
       const bilder = [malBoombox(false), malBoombox(true)];
       E.push({
         z: by,
@@ -677,7 +677,7 @@
           ctx.drawImage(bilder[schlag], bx - 7, by - 11 + (schlag && Math.floor(t * 2) % 4 === 0 ? -1 : 0));
           for (let k = 0; k < 3; k++) {
             const ph = (t * 0.45 + k / 3) % 1;
-            const nx = Math.round(bx + 2 + ph * 10 + Math.sin(t * 3 + k * 2) * 2), ny = Math.round(by - 15 - ph * 16);
+            const nx = Math.round(bx - 6 - ph * 10 + Math.sin(t * 3 + k * 2) * 2), ny = Math.round(by - 15 - ph * 16);
             ctx.globalAlpha = Math.min(1, (1 - ph) * 1.6);
             ctx.fillStyle = ['#2b2b2b', '#c0392b', '#2e5c9a'][k];
             NOTE.forEach((row, yy) => { for (let xx = 0; xx < 3; xx++) if (row[xx] === 'X') ctx.fillRect(nx + xx, ny + yy, 1, 1); });
