@@ -6,7 +6,9 @@
   const G = (KW.Gelaende = {});
 
   // Ufer der Naab als Linienzüge (x, y), von unten nach oben.
-  const UFER_L = [[100, 420], [115, 378], [130, 330], [170, 278], [198, 272], [275, 195], [330, 130], [405, 40], [450, -20], [480, -60]];
+  // Linkes Ufer etwas nach rechts gerückt (Fluss schmaler), davor eine Böschung mit kleinen Bäumen
+  const UFER_L = [[108, 420], [124, 378], [140, 330], [181, 278], [209, 272], [286, 195], [341, 130], [415, 40], [458, -20], [488, -60]];
+  G.BOESCHUNG = 11; // Breite der Böschung vor dem linken Ufer
   const UFER_R = [[200, 420], [215, 378], [275, 300], [350, 205], [425, 110], [520, -20], [560, -80]];
 
   function xBei(poly, y) {
@@ -172,6 +174,14 @@
     const uL = G.uferL(y), uR = G.uferR(y);
     if (x > uL && x < uR) return wasser(x, y, x - uL, uR - x);
     if ((x > uL - 3 && x <= uL) || (x >= uR && x < uR + 3)) return sand(x, y);
+    if (x <= uL && x > uL - G.BOESCHUNG) { // Böschung: zum Wasser hin abfallend, dunkler, mit Erdstellen
+      const t = (x - (uL - G.BOESCHUNG)) / (G.BOESCHUNG - 3); // 0 oben, 1 unten am Wasser
+      const n = KW.noise2(x * 0.35, y * 0.35, 31), r = KW.hash2(x, y, 32);
+      if (t > 0.45 && n > 0.62) return r < 0.5 ? '#8a6c44' : '#9c7f50';
+      if (t < 0.12 && r < 0.5) return '#4f8f36'; // Kante
+      const g = ['#3f7a2c', '#4a8834', '#56953b', '#3a7029'];
+      return g[Math.min(3, Math.floor(t * 2.2 + r * 1.6))];
+    }
     const dw = G.abstandWeg(x, y);
     if (dw < 3.5) {
       const w = weg(x, y, dw);

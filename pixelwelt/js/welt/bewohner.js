@@ -373,6 +373,13 @@
       }
       this.z = this.sitz ? this.sitz.y + 0.5 : this.y;
       if (this.pizza === 'isst') this.bissTimer -= dt;
+      if (this.tropfen > 0) { // nach dem Baden: Wassertropfen fallen herunter
+        this.tropfen -= dt;
+        if (Math.random() < dt * 9) {
+          const top = this.oben(), h = this.bilder.vorne.C.stehen.height;
+          KW.partikelNeu({ x: this.x + KW.rand(-3, 3), y: top + KW.rand(1, h - 4), vx: 0, vy: KW.rand(8, 14), leben: KW.rand(0.25, 0.45), farbe: KW.pick(['#7cc8ea', '#a9dcf3', '#5fb4dd']), alpha: 0.95 });
+        }
+      }
       if (this.ex.raucht && this.zustand !== 'baden' && this.pizza !== 'isst') this.rauchen(dt);
       this.sprechenUpdate(dt);
     }
@@ -394,17 +401,12 @@
         this.ansicht = 'vorne'; // im Wasser immer mit Gesicht zur Kamera (Brille sichtbar)
         this.blick = dx > 1 ? 'R' : dx < -1 ? 'L' : 'C';
       } else if (this.badPhase === 'raus') {
-        // am Kleiderhaufen: mit dem Handtuch abtrocknen
-        this.badPhase = 'abtrocknen';
-        this.trocknen = KW.rand(4, 6);
+        // raus aus dem Wasser, anziehen und noch 5 Sekunden tropfen
+        this.zustand = 'warten';
+        this.timer = KW.rand(2, 5);
         this.ansicht = 'vorne'; this.blick = 'C';
-      } else if (this.badPhase === 'abtrocknen') {
-        this.trocknen -= dt;
-        if (this.trocknen <= 0) {
-          this.zustand = 'warten';
-          this.timer = KW.rand(2, 5);
-          this.kleider = null;
-        }
+        this.kleider = null;
+        this.tropfen = 5;
       } else {
         this.badPhase = 'schwimmen';
         const y = Math.max(90, Math.min(178, this.y + KW.rand(-10, 10)));
@@ -478,39 +480,7 @@
       }
     }
 
-    imWasser() { return this.zustand === 'baden' && this.badPhase !== 'abtrocknen'; }
-
-    // Handtuchfarbe: extras.handtuch oder zufällig, fest pro Figur
-    handtuchFarbe() {
-      if (!this.tuch) this.tuch = this.ex.handtuch || KW.pick(['#e74c3c', '#2e86c1', '#f1c40f', '#8e44ad', '#16a085', '#e67e22']);
-      return this.tuch;
-    }
-
-    // Abtrocknen: Handtuch um die Hüfte, oben wird Kopf und Rücken gerubbelt
-    malenAbtrocknen(ctx) {
-      const bild = this.badeBilder.vorne.C.stehen, h = bild.height, halb = bild.width >> 1;
-      const px = Math.round(this.x), py = Math.round(this.y), top = py - h;
-      ctx.fillStyle = 'rgba(20,40,10,0.25)';
-      ctx.fillRect(px - 3, py - 1, this.ex.kraeftig ? 9 : 7, 2);
-      ctx.drawImage(bild, px - halb, top);
-      const f = this.handtuchFarbe(), hell = KW.shade(f, 1.3), dunkel = KW.shade(f, 0.75);
-      // um die Hüfte gewickelt (bedeckt alles bis zu den Knien)
-      const w = bild.width + 2, x0 = px - halb - 1, y0 = top + h - 6;
-      ctx.fillStyle = f; ctx.fillRect(x0, y0, w, 4);
-      ctx.fillStyle = '#f4f1ea'; ctx.fillRect(x0, y0 + 1, w, 1);
-      ctx.fillStyle = dunkel; ctx.fillRect(x0 + w - 3, y0, 1, 4);
-      // zweites Handtuch: hin und her rubbeln, abwechselnd Kopf und Schultern
-      const t = this.anim * 7, aus = Math.round(Math.sin(t) * 2);
-      const kopf = Math.floor(this.anim / 1.5) % 2 === 0;
-      const ty = kopf ? top - 1 : top + 5;
-      ctx.fillStyle = f; ctx.fillRect(px - 4 + aus, ty, 8, 2);
-      ctx.fillStyle = hell; ctx.fillRect(px - 4 + aus, ty, 8, 1);
-      ctx.fillStyle = dunkel; ctx.fillRect(px - 5 + aus, ty + 1, 1, 2); ctx.fillRect(px + 4 + aus, ty + 1, 1, 2);
-      // Hände an den Tuchenden
-      ctx.fillStyle = this.def.farben.haut; ctx.fillRect(px - 5 + aus, ty + 3, 1, 1); ctx.fillRect(px + 4 + aus, ty + 3, 1, 1);
-      // ein paar Tropfen
-      if (Math.floor(t) % 3 === 0) { ctx.fillStyle = '#9fd8f5'; ctx.fillRect(px - 6 + aus, ty + 2, 1, 1); ctx.fillRect(px + 6 - aus, ty - 1, 1, 1); }
-    }
+    imWasser() { return this.zustand === 'baden'; }
 
     kopfY() {
       if (this.imWasser()) return this.y - 10;
@@ -523,17 +493,11 @@
         ctx.fillStyle = KW.shade(f.shirt, 0.85); ctx.fillRect(k.x - 3, k.y - 2, 6, 2);
         ctx.fillStyle = f.hose; ctx.fillRect(k.x - 2, k.y - 3, 4, 1);
         ctx.fillStyle = f.schuhe || '#2b2b2b'; ctx.fillRect(k.x - 4, k.y - 1, 2, 1); ctx.fillRect(k.x + 3, k.y - 1, 2, 1);
-        if (this.badPhase !== 'abtrocknen') { // Handtuch liegt daneben bereit
-          const tf = this.handtuchFarbe();
-          ctx.fillStyle = tf; ctx.fillRect(k.x - 10, k.y - 2, 5, 3);
-          ctx.fillStyle = '#f4f1ea'; ctx.fillRect(k.x - 10, k.y - 1, 5, 1);
-        }
       }
       if (!this.badeBilder) {
         const ex = Object.assign({}, this.ex, { oberkoerperfrei: true, kappe: null });
         this.badeBilder = KW.Bauplan.bauen(Object.assign({}, this.def, { extras: ex }));
       }
-      if (this.badPhase === 'abtrocknen') { this.malenAbtrocknen(ctx); return; }
       const px = Math.round(this.x), py = Math.round(this.y);
       const wipp = Math.sin(this.anim * 3) > 0 ? 0 : 1;
       const bild = this.ansicht === 'hinten' ? this.badeBilder.hinten.stehen : this.badeBilder.vorne[this.blick].stehen;
