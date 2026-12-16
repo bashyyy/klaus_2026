@@ -27,6 +27,7 @@
     d.blase = null; d.sprechDauer = 2.6; d.x = 0; d.y = 0;
 
     d.jetzt = function () { if (phase === 'warten') timer = 0; };
+    d.unterwegs = () => phase !== 'warten';
     d.kopfY = () => d.y - 13;
 
     function punkt() {
@@ -40,7 +41,8 @@
       if (d.blase) { d.blase.rest -= dt; if (d.blase.rest <= 0) d.blase = null; }
       if (phase === 'warten') {
         timer -= dt;
-        if (timer <= 0) { phase = 'hin'; pos = 0; }
+        // nicht losfahren, solange das Pizza-Auto auf dem Weg ist
+        if (timer <= 0 && !(KW.Pizza && KW.Pizza.unterwegs())) { phase = 'hin'; pos = 0; }
         return;
       } else if (phase === 'hin') {
         pos += TEMPO * dt;

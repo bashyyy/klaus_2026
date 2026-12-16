@@ -7,7 +7,7 @@
   const G = KW.Gelaende;
   const BAD_UNTEN = 205; // so weit schwimmen sie flussabwärts (nach unten links)
 
-  const STANDARD_VORLIEBEN = { stuhl: 2, feuer: 2, zelt: 1, auto: 1, ufer: 1, baum: 1, holz: 0.15, klo: 2.5, pinkeln: 2.5, baden: 1, dart: 1.5, wohnwagen: 1, wiese: 2 };
+  const STANDARD_VORLIEBEN = { stuhl: 2, feuer: 2, zelt: 1, auto: 1, ufer: 1, baum: 1, holz: 0.5, klo: 2.5, pinkeln: 2.5, baden: 1, dart: 1.5, wohnwagen: 1, wiese: 2 };
   const GEHEN = ['gehen1', 'stehen', 'gehen2', 'stehen'];
 
   function gewichtetWaehlen(gewichte) {
