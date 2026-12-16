@@ -87,6 +87,22 @@ h1 {
 .meldung.fehler-text { color: #ff6b75; animation: none; }
 .meldung.erfolg-text { color: #7bd389; }
 
+.zurueck-knopf {
+  display: inline-block;
+  margin: .75rem 0 .25rem;
+  padding: 10px 20px;
+  background: #2e7d4f;
+  color: #fffdf5;
+  border: 3px solid #1d1d1d;
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, .35);
+  font: bold 18px/1.2 "Courier New", ui-monospace, monospace;
+  letter-spacing: .5px;
+  text-decoration: none;
+}
+.zurueck-knopf:hover,
+.zurueck-knopf:focus-visible { background: #3a9a62; outline: none; }
+.zurueck-knopf:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 rgba(0, 0, 0, .35); }
+
 @keyframes wackeln {
   0%, 100% { transform: translateX(0); }
   20% { transform: translateX(-8px); }
