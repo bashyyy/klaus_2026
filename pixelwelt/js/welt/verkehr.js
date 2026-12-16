@@ -43,7 +43,7 @@
 
     function neu() {
       const runter = Math.random() < 0.5;
-      const rad = Math.random() < 0.75; // mehr Radfahrer als Autos
+      const rad = Math.random() < 0.55; // etwas mehr Radfahrer als Autos, insgesamt seltener als früher
       const f = {
         runter, rad,
         y: runter ? S.y - 20 : S.y + S.h + 20,
@@ -71,7 +71,7 @@
 
     this.update = function (dt) {
       naechstes -= dt;
-      if (naechstes <= 0) { neu(); naechstes = KW.rand(2.5, 7); }
+      if (naechstes <= 0) { neu(); naechstes = KW.rand(4, 11); }
       for (let i = fahrzeuge.length - 1; i >= 0; i--) {
         const f = fahrzeuge[i];
         f.anim += dt;
