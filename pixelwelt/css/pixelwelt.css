@@ -44,7 +44,7 @@ html, body {
 .blase {
   position: absolute;
   transform: translate(-50%, calc(-100% - 10px));
-  max-width: 16em;
+  white-space: nowrap; /* Sprüche immer in einer Zeile */
   width: max-content;
   padding: 5px 9px;
   background: #fffdf5;
