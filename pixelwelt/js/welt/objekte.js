@@ -405,31 +405,50 @@
 
   // ================= Radlader =================
   // Gelber Radlader von der Seite: große schwarze Räder, Kabine hinten, Schaufel vorne links
+  // Nach Alex' Vorbild: gelbes Heck mit schwarzem Kühlergrill hinten (links), weiße Kabine
+  // mit schwarzen Fensterrahmen, große Reifen mit grauen Felgen, gelbe Hubarme und eine
+  // große graue Schaufel vorne rechts, mit Sand beladen. Ohne Schriftzug.
   function malRadlader() {
-    const W = 34, H = 22;
+    const W = 44, H = 25;
     const c = KW.canvas(W, H), g = c.getContext('2d');
     const r = (f, x, y, w, h) => { g.fillStyle = f; g.fillRect(x, y, w, h); };
-    const gelb = '#f2b705', hell = '#ffd43b', dunkel = '#c48f00';
-    // Schaufel vorne (links)
-    r('#5b5f66', 0, 14, 7, 5); r('#7d828a', 1, 14, 5, 1); r('#3f4247', 0, 18, 7, 1);
-    // Hubarme
-    r(dunkel, 5, 11, 9, 2); r(gelb, 6, 11, 7, 1);
-    // Motorhaube / Rahmen
-    r(gelb, 9, 11, 23, 6); r(hell, 9, 11, 23, 1); r(dunkel, 9, 16, 23, 1);
-    r('#2b2b2b', 26, 12, 5, 1); r('#2b2b2b', 26, 14, 5, 1); // Kühlergitter hinten
-    // Kabine
-    r(gelb, 17, 2, 10, 10); r(hell, 17, 2, 10, 1);
-    r('#9ad1ff', 18, 4, 3, 5); r('#9ad1ff', 22, 4, 4, 5); r('#e4f5fc', 18, 4, 1, 2);
-    r(dunkel, 21, 3, 1, 8);
-    r('#ff8a1f', 21, 0, 2, 2); // Rundumleuchte
-    // Räder
+    const gelb = '#f2b705', hell = '#ffd43b', dunkel = '#b98600', weiss = '#eef0f2', weissS = '#c9cdd2';
+    // Heck: Gegengewicht mit Kühlergrill
+    r('#2b2b2b', 0, 10, 2, 6); r(dunkel, 1, 9, 3, 8);
+    r(gelb, 3, 8, 13, 9); r(hell, 3, 8, 13, 1); r(dunkel, 3, 16, 13, 1);
+    r('#1f1f1f', 4, 10, 4, 4); r('#3a3a3a', 4, 11, 4, 1); r('#3a3a3a', 4, 13, 4, 1); // Grill
+    r('#2b2b2b', 12, 6, 1, 3); // Auspuff
+    // Kabine (weiß, schwarze Rahmen, große Scheiben)
+    r(weiss, 13, 1, 11, 13); r(weissS, 22, 1, 2, 13);
+    r('#1f1f1f', 13, 0, 11, 1); // Dach
+    r('#1f1f1f', 14, 2, 9, 7); r('#7fb7d8', 15, 3, 3, 5); r('#9fd3ee', 19, 3, 3, 5); r('#e4f5fc', 15, 3, 1, 2);
+    r('#ff8a1f', 14, 0, 1, 1); r('#ff8a1f', 22, 0, 1, 1); // Leuchten
+    r('#8a8f99', 17, 14, 4, 3); r('#5b5f66', 17, 15, 4, 1); // Trittstufen
+    // Vorderwagen und Knickgelenk
+    r(gelb, 24, 10, 9, 6); r(hell, 24, 10, 9, 1); r(dunkel, 24, 15, 9, 1);
+    r('#2b2b2b', 23, 12, 2, 3);
+    // Hubarme schräg zur Schaufel
+    r(gelb, 25, 7, 3, 3); r(gelb, 28, 8, 3, 3); r(gelb, 31, 9, 3, 3); r(hell, 25, 7, 3, 1); r(hell, 28, 8, 3, 1); r(hell, 31, 9, 3, 1);
+    r('#5b5f66', 30, 11, 4, 1); // Hydraulik
+    // Schaufel vorne rechts, mit Sandladung
+    r('#c9b089', 34, 6, 9, 3); r('#d8c39c', 35, 5, 7, 1); r('#b89b68', 34, 8, 9, 1);
+    r('#9aa0a6', 33, 9, 11, 8); r('#b8bec5', 34, 9, 9, 1); r('#7d838a', 33, 16, 11, 1);
+    for (let x = 35; x < 43; x += 2) r('#878d94', x, 11, 1, 5); // Verstärkungsrippen
+    r('#5b5f66', 43, 13, 1, 4); // Schneide
+    // Räder: groß, schwarzes Profil, graue Felge
     const rad = (cx) => {
-      for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
-        const d = Math.hypot(x - 3.5, y - 3.5);
-        if (d <= 3.9) r(d < 1.4 ? '#b0b4ba' : d < 2.2 ? '#3a3a3a' : '#1c1c1c', cx - 4 + x, 14 + y, 1, 1);
+      for (let y = 0; y < 10; y++) for (let x = 0; x < 10; x++) {
+        const d = Math.hypot(x - 4.5, y - 4.5);
+        if (d > 4.9) continue;
+        let f = '#1c1c1c';
+        if (d > 4.1 && (x + y) % 2) f = '#2e2e2e'; // Profil
+        if (d < 2.6) f = '#8f949a';
+        if (d < 1.6) f = '#b0b4ba';
+        if (d < 0.8) f = '#5b5f66';
+        r(f, cx - 5 + x, 15 + y, 1, 1);
       }
     };
-    rad(11); rad(27);
+    rad(9); rad(29);
     return KW.kontur(c, 0.7);
   }
 
