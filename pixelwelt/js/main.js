@@ -92,10 +92,11 @@
   // ---------- Sprechblasen (HTML über dem Canvas, damit der Text scharf bleibt) ----------
   const blasenEbene = document.getElementById('blasen');
   function blasenMalen() {
-    const r = leinwand.getBoundingClientRect();
-    const skala = Math.max(r.width / S.w, r.height / S.h); // wie object-fit: cover
+    // Maße in Bühnen-Koordinaten (ungedreht), damit es auch bei der 90°-Drehung am Handy passt
+    const bw = leinwand.offsetWidth, bh = leinwand.offsetHeight;
+    const skala = Math.max(bw / S.w, bh / S.h); // wie object-fit: cover
     blasenEbene.style.fontSize = Math.max(12, Math.min(22, skala * 3.6)) + 'px';
-    const ox = r.left + (r.width - S.w * skala) / 2, oy = r.top + (r.height - S.h * skala) / 2;
+    const ox = (bw - S.w * skala) / 2, oy = (bh - S.h * skala) / 2;
     for (const p of leute) {
       if (!p.blase) {
         if (p.blasenDiv) p.blasenDiv.style.display = 'none';
