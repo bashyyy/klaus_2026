@@ -179,14 +179,14 @@
       const ex = (x - cx) / (fw / 2), ey = (fh - y - 0.5) / fh;
       return ex * ex + ey * ey <= 1;
     };
-    return extrudieren(fw, fh, innen, tiefe, 1, -0.3,
+    return extrudieren(fw, fh, innen, tiefe, 1, -0.5, // gleicher Winkel wie die anderen Zelte
       (x, y) => {
         const dx = (x - cx) / 3.5, dy = (fh - y - 0.5) / 6.5;
         if (dx * dx + dy * dy <= 1) return y > fh - 4 ? TUER : KW.shade(farbe, 0.72);
         return x < cx ? KW.shade(farbe, 1.1) : farbe;
       },
       (qx, qy, s) => {
-        if (s % 7 === 0) return KW.shade(farbe, 0.55);
+        if (s % 5 === 0) return KW.shade(farbe, 0.55);
         return qy < 3 ? KW.shade(farbe, 0.92) : KW.shade(farbe, 0.78);
       });
   }
@@ -706,10 +706,10 @@
     // --- Baustelle: Radlader auf der großen Erdfläche, Bagger an der Baugrube oben rechts ---
     {
       // flache Erdfläche unter dem Radlader, reicht bis zum Baum darüber
-      const fl = { x: 158, y: 127, rx: 20, ry: 23, flach: true };
+      const fl = { x: 158, y: 129, rx: 21, ry: 26, flach: true };
       welt.gruben.push(fl);
       const b = malRadlader();
-      const bx = 160, by = 132;
+      const bx = 160, by = 124; // oben auf der Erdfläche, darunter liegen die Kanalrohre
       E.push(bildEntity(b, bx, by, b.width >> 1, b.height - 1));
       hindernis(fl.x - fl.rx, fl.y - fl.ry + 4, fl.x + fl.rx, fl.y + fl.ry - 2);
       welt.schatten.push({ x: bx + 2, y: by, rx: 15, ry: 3 });
@@ -736,7 +736,7 @@
       welt.gruben.push(gr);
       hindernis(gr.x - gr.rx - 1, gr.y - gr.ry - 1, gr.x + gr.rx + 1, gr.y + gr.ry + 1);
       const bg = malBagger();
-      const bx = 224, by = 116; // unterhalb des Rätsel-Knopfs, Schaufel greift in die Grube
+      const bx = 233, by = 116; // direkt am Westrand der Grube, Schaufel reicht hinein
       E.push(bildEntity(bg, bx, by, 20, bg.height - 1));
       hindernis(bx - 19, by - 8, bx + 18, by + 1);
       welt.schatten.push({ x: bx - 4, y: by, rx: 16, ry: 3 });
@@ -752,7 +752,7 @@
 
     // --- Zelte (schwarze Kreise) ---
     const zelte = [
-      { x: 255, y: 183, z: tunnelzelt('#2f6fb3', 13, 10, 22) },
+      { x: 255, y: 183, z: tunnelzelt('#2f6fb3', 13, 10, 15) }, // 2/3 der früheren Länge
       { x: 251, y: 197, z: giebelzelt('#3f8f5a', 21, 13, 10) }, // näher am blauen Zelt
       { x: 219, y: 238, z: kuppelzelt('#e07b2a', null, 23, 12, 6) }, // näher am roten Zelt
       { x: 207, y: 250, z: kuppelzelt('#c0392b', '#9aa3ab', 21, 11, 6) },
@@ -786,16 +786,14 @@
       welt.holz = { x: hx, y: hy + 9 };
     }
 
-    // --- Klo-Stehzelt rechts unter dem Baum, Schild obendrauf ---
+    // --- Klo-Stehzelt rechts unter dem Baum (ohne Schild) ---
     {
       const k = malKlozelt();
-      const schild = malKloSchild();
       const kx = 232, ky = 178; // rechts vom Stamm, gleicher Abstand wie der Holzstapel links
       E.push({
         z: ky,
         malen(ctx) {
           ctx.drawImage(k.bild, kx - k.ax, ky - k.ay);
-          ctx.drawImage(schild, kx - 5, ky - k.ay - schild.height + 2);
         },
       });
       hindernis(kx - k.ax, ky - 5, kx - k.ax + k.bild.width, ky + 1);
@@ -823,7 +821,7 @@
     // --- Kanalrohre zwischen kleinem Baum und Erdstelle beim Bagger ---
     {
       const k = malKanalrohre();
-      const kx = 145, ky = 181;
+      const kx = 157, ky = 152; // auf der Erdfläche unter dem Radlader
       E.push(bildEntity(k.bild, kx, ky, k.ax, k.ay));
       hindernis(kx - k.ax, ky - 18, kx - k.ax + k.bild.width, ky + 1);
       welt.schatten.push({ x: kx + 3, y: ky, rx: 14, ry: 3 });

@@ -58,7 +58,7 @@
           return { x: G.uferL(y) - 1, y, dauer: KW.rand(10, 20), baden: true };
         }
         case 'ufer': {
-          const y = KW.rand(100, 175);
+          const y = KW.rand(110, 175);
           const x = G.uferL(y) - 12; // vor dem hohen Ufergras
           z = { x, y, dauer: KW.rand(6, 15), blickZu: { x: x + 30, y: y + 5 } };
           break;
@@ -120,7 +120,7 @@
   KW.pinkelPunkt = function (welt) {
     const s = KW.SICHT;
     for (let i = 0; i < 300; i++) {
-      const x = KW.rand(s.x + 70, s.x + s.w - 20), y = KW.rand(s.y + 14, s.y + s.h - 6);
+      const x = KW.rand(s.x + 70, s.x + s.w - 20), y = KW.rand(s.y + 42, s.y + s.h - 6);
       if (KW.imLager(x, y) || x < G.heckeR(y) + 6 || x > G.uferL(y) - 6) continue;
       if (welt.wege.frei(x, y) && welt.wege.frei(x + 6, y - 6)) return { x, y };
     }
@@ -130,7 +130,7 @@
   KW.zufallsPunkt = function (welt) {
     for (let i = 0; i < 300; i++) {
       const s = KW.SICHT;
-      const x = KW.rand(s.x + 70, s.x + s.w - 60), y = KW.rand(s.y + 20, s.y + s.h - 6);
+      const x = KW.rand(s.x + 70, s.x + s.w - 60), y = KW.rand(s.y + 42, s.y + s.h - 6);
       if (welt.wege.frei(x, y)) return { x, y };
     }
     return { x: 170, y: 140 };
@@ -444,7 +444,7 @@
         this.tropfen = 5;
       } else {
         this.badPhase = 'schwimmen';
-        const y = Math.max(90, Math.min(178, this.y + KW.rand(-10, 10)));
+        const y = Math.max(112, Math.min(178, this.y + KW.rand(-10, 10)));
         const l = G.uferL(y), r = G.uferR(y);
         this.badZiel = { x: KW.rand(l + 8, Math.min(r - 8, l + 40)), y };
       }
