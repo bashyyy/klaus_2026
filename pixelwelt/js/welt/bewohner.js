@@ -45,6 +45,11 @@
           z = { x: a.x + j(8), y: a.y + 5, dauer: KW.rand(3, 7), blickZu: { x: a.x, y: a.y - 10 } };
           break;
         }
+        case 'baden': {
+          // bis direkt ans Wasser; dort Kleider ablegen und rein
+          const y = KW.rand(100, 172);
+          return { x: G.uferL(y) - 1, y, dauer: KW.rand(10, 20), baden: true };
+        }
         case 'ufer': {
           const y = KW.rand(100, 175);
           const x = G.uferL(y) - 7;
@@ -145,6 +150,14 @@
 
     ankommen() {
       const z = this.ziel;
+      if (z.baden) {
+        this.zustand = 'baden';
+        this.badPhase = 'rein';
+        this.kleider = { x: Math.round(this.x) - 5, y: Math.round(this.y) };
+        this.badZiel = { x: G.uferL(this.y) + KW.rand(9, 14), y: this.y + KW.rand(-3, 3) };
+        this.timer = z.dauer;
+        return;
+      }
       this.zustand = 'warten';
       this.timer = z.dauer;
       if (z.stuhl) {
@@ -161,7 +174,9 @@
 
     update(dt) {
       this.anim += dt;
-      if (this.zustand === 'gehen') {
+      if (this.zustand === 'baden') {
+        this.badenUpdate(dt);
+      } else if (this.zustand === 'gehen') {
         let rest = this.tempo * dt;
         while (rest > 0 && this.pfad.length) {
           const p = this.pfad[0];
@@ -186,8 +201,68 @@
         }
       }
       this.z = this.sitz ? this.sitz.y + 0.5 : this.y;
-      if (this.ex.raucht) this.rauchen(dt);
+      if (this.ex.raucht && !this.imWasser()) this.rauchen(dt);
       this.sprechenUpdate(dt);
+    }
+
+    // Baden: rein ins Wasser, ein bisschen herumschwimmen, wieder raus und anziehen
+    badenUpdate(dt) {
+      if (this.badPhase === 'schwimmen') {
+        this.timer -= dt;
+        if (this.timer <= 0) {
+          this.badPhase = 'raus';
+          this.badZiel = { x: this.kleider.x + 5, y: this.kleider.y };
+        }
+      }
+      const ziel = this.badZiel;
+      const dx = ziel.x - this.x, dy = ziel.y - this.y, d = Math.hypot(dx, dy);
+      const schritt = this.tempo * 0.5 * dt;
+      if (d > schritt) {
+        this.x += (dx / d) * schritt; this.y += (dy / d) * schritt;
+        this.ansicht = dy < -Math.abs(dx) ? 'hinten' : 'vorne';
+        this.blick = dx > 1 ? 'R' : dx < -1 ? 'L' : 'C';
+      } else if (this.badPhase === 'raus') {
+        this.zustand = 'warten';
+        this.timer = KW.rand(2, 5);
+        this.ansicht = 'vorne'; this.blick = 'C';
+        this.kleider = null;
+        return;
+      } else {
+        this.badPhase = 'schwimmen';
+        const y = Math.max(90, Math.min(178, this.y + KW.rand(-10, 10)));
+        const l = G.uferL(y), r = G.uferR(y);
+        this.badZiel = { x: KW.rand(l + 8, Math.min(r - 8, l + 40)), y };
+      }
+    }
+
+    imWasser() { return this.zustand === 'baden'; }
+
+    kopfY() {
+      if (this.sitz) return this.sitz.y - 18;
+      if (this.imWasser()) return this.y - 10;
+      return this.y - 17;
+    }
+
+    malenBaden(ctx) {
+      if (this.kleider) { // Kleiderhaufen am Ufer
+        const k = this.kleider, f = this.def.farben;
+        ctx.fillStyle = KW.shade(f.shirt, 0.85); ctx.fillRect(k.x - 3, k.y - 2, 6, 2);
+        ctx.fillStyle = f.hose; ctx.fillRect(k.x - 2, k.y - 3, 4, 1);
+        ctx.fillStyle = f.schuhe || '#2b2b2b'; ctx.fillRect(k.x - 4, k.y - 1, 2, 1); ctx.fillRect(k.x + 3, k.y - 1, 2, 1);
+      }
+      if (!this.badeBilder) {
+        const ex = Object.assign({}, this.ex, { oberkoerperfrei: true, kappe: null });
+        this.badeBilder = KW.Bauplan.bauen(Object.assign({}, this.def, { extras: ex }));
+      }
+      const px = Math.round(this.x), py = Math.round(this.y);
+      const wipp = Math.sin(this.anim * 3) > 0 ? 0 : 1;
+      const bild = this.ansicht === 'hinten' ? this.badeBilder.hinten.stehen : this.badeBilder.vorne[this.blick].stehen;
+      // nur Kopf und Schultern schauen aus dem Wasser
+      ctx.drawImage(bild, 0, 0, bild.width, 9, px - (bild.width >> 1), py - 9 + wipp, bild.width, 9);
+      ctx.fillStyle = '#c4e9fb';
+      ctx.fillRect(px - 5, py + wipp, 10, 1);
+      ctx.fillStyle = '#7cc8ea';
+      ctx.fillRect(px - 6, py + 1 + wipp, 12, 1);
     }
 
     oben() { return Math.round(this.sitz ? this.sitz.y - 17 : this.y - 16); }
@@ -218,20 +293,22 @@
     }
 
     malen(ctx) {
+      if (this.imWasser()) { this.malenBaden(ctx); return; }
       const px = Math.round(this.x), top = this.oben();
       if (!this.sitz) {
         ctx.fillStyle = 'rgba(20,40,10,0.25)';
-        ctx.fillRect(px - 3, Math.round(this.y) - 1, 7, 2);
+        ctx.fillRect(px - 3, Math.round(this.y) - 1, this.ex.kraeftig ? 9 : 7, 2);
       }
-      ctx.drawImage(this.bild(), px - 4, top);
+      const bild = this.bild(), halb = bild.width >> 1;
+      ctx.drawImage(bild, px - halb, top);
       if (this.ansicht === 'vorne') {
         if (this.ex.raucht) {
           ctx.fillStyle = '#f2f2f2'; ctx.fillRect(px + 1, top + 5, 1, 1);
           ctx.fillStyle = this.zug > 0.4 ? '#ffd23a' : '#ff5a1a'; ctx.fillRect(px + 2, top + 5, 1, 1);
         }
-        if (this.ex.bier) this.flasche(ctx, px + 4, top);
+        if (this.ex.bier) this.flasche(ctx, px + halb, top);
       } else if (this.ex.bier) {
-        this.flasche(ctx, px - 5, top);
+        this.flasche(ctx, px - halb - 1, top);
       }
     }
 

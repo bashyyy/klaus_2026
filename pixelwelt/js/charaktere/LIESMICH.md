@@ -21,13 +21,15 @@ sitzt) steckt für alle gleich in `js/welt/bewohner.js`.
 | `extras.kappe` | Farbe der Kappe, oder weglassen |
 | `extras.hosentraeger` | `true` (Farbe aus der Hose) oder eigene Farbe, für Lederhose |
 | `extras.bier` | `true` (grüne Flasche) oder Flaschenfarbe, z. B. `'#6b3d14'` |
+| `extras.kraeftig` | `true`: breiterer Oberkörper mit Bauch (10 statt 8 Pixel) |
+| `extras.brille` | normale Brille: `true` oder Farbe des Gestells |
 | `extras.sonnenbrille`, `bart`, `schnurrbart`, `raucht`, `oberkoerperfrei`, `kurzeHose` | `true` / weglassen |
 | `name` | Nur zum Wiederfinden im Code, wird nie angezeigt |
 | `saetze` | Liste von Sätzen; ab und zu erscheint einer kurz als Sprechblase über der Figur |
 | `sprechen.pause` | `[min, max]` Sekunden zwischen zwei Sätzen (Standard `[8, 20]`) |
 | `sprechen.dauer` | Sekunden, die eine Sprechblase sichtbar bleibt (Standard `3.5`) |
 | `tempo` | Pixel pro Sekunde beim Gehen (10 = gemütlich, 20 = flott) |
-| `vorlieben` | Wie gern jemand wohin geht: `stuhl`, `feuer`, `zelt`, `auto`, `ufer`, `baum`, `holz`, `klo`, `wohnwagen`, `wiese` |
+| `vorlieben` | Wie gern jemand wohin geht: `stuhl`, `feuer`, `zelt`, `auto`, `ufer`, `baum`, `holz`, `klo`, `baden` (zieht sich am Ufer aus und schwimmt eine Runde; Standard 0), `wohnwagen`, `wiese` |
 
 ## Beispiel
 

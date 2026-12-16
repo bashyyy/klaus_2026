@@ -57,7 +57,7 @@
     const seite = SEITE[fr] || ['.', '.', '.', '.', '.'];
     const z = KOPF_VORNE[fr].slice();
     const s = (i, kern) => seite[i] + kern + seite[i];
-    z.push(s(0, ex.sonnenbrille ? 'gGGgGG' : AUGEN[blick]));
+    z.push(s(0, ex.sonnenbrille ? 'gGGgGG' : ex.brille ? 'FEFFEF' : AUGEN[blick]));
     z.push(s(1, ex.bart ? 'RSSSSR' : ex.schnurrbart ? 'SSRRSS' : 'SSSSSS'));
     z.push(s(2, ex.bart ? '.RmmR.' : '.SmmS.'));
     z.push(s(3, ex.bart ? '..RR..' : '..ss..'));
@@ -88,11 +88,29 @@
       T: f.shirt, t: KW.shade(f.shirt, 0.8),
       P: f.hose, L: ex.kurzeHose ? haut : f.hose, B: f.schuhe || '#2b2b2b',
       C: ex.kappe || '#000', c: KW.shade(ex.kappe || '#000', 0.72),
-      G: '#141414', g: '#4f6f99',
+      G: '#141414', g: '#4f6f99', F: typeof ex.brille === 'string' ? ex.brille : '#3a3a3a',
       U: typeof ex.hosentraeger === 'string' ? ex.hosentraeger : KW.shade(f.hose, 0.7),
     };
     if (ex.oberkoerperfrei) { p.T = haut; p.t = KW.shade(haut, 0.88); }
     return p;
+  }
+
+  // Kräftige Figur (extras.kraeftig): 10 statt 8 Pixel breit, mit Bauch.
+  // Kopf und Beine bleiben gleich, der Rumpf wird breiter.
+  const RUMPF_KRAEFTIG = ['TTTTTTTTTT', 'STTTTTTTtS', 'STTTTTTTtS', 'S.TTTTTt.S'];
+  function kraeftig(zeilen) {
+    return zeilen.map((z, i) => {
+      if (i === 7) return '.' + z.replace(/^\./, 'T').replace(/\.$/, 'T') + '.'; // breite Schultern
+      if (i === 12) return '.' + z.replace(/^\./, 'P').replace(/\.$/, 'P') + '.'; // breiter Hosenbund
+      return '.' + z + '.';
+    });
+  }
+  function figur(def, kopf, rumpf, beine) {
+    const ex = def.extras || {};
+    if (!ex.kraeftig) return kopf.concat(rumpf, beine);
+    const z = kraeftig(kopf.concat(['', '', '', ''], beine));
+    for (let i = 0; i < 4; i++) z[8 + i] = RUMPF_KRAEFTIG[i];
+    return z;
   }
 
   // Erzeugt alle Bilder eines Charakters.
@@ -104,12 +122,18 @@
       const eigen = def.pixel; // optional: eigene Pixelgrafik (siehe LIESMICH.md)
       const bilder = { vorne: {}, hinten: {} };
       for (const blick of ['C', 'L', 'R']) {
-        const oben = eigen && eigen.vorne ? eigen.vorne : kopfVorne(def, blick).concat(ex.hosentraeger ? RUMPF_TRAEGER : RUMPF);
         bilder.vorne[blick] = {};
-        for (const pose of POSEN) bilder.vorne[blick][pose] = KW.ausText(oben.concat(BEINE[pose]), Object.assign({}, pal, eigen && eigen.farben));
+        for (const pose of POSEN) {
+          const zeilen = eigen && eigen.vorne ? eigen.vorne.concat(BEINE[pose])
+            : figur(def, kopfVorne(def, blick).slice(0, 8), ex.hosentraeger ? RUMPF_TRAEGER : RUMPF, BEINE[pose]);
+          bilder.vorne[blick][pose] = KW.ausText(zeilen, Object.assign({}, pal, eigen && eigen.farben));
+        }
       }
-      const hinten = eigen && eigen.hinten ? eigen.hinten : kopfHinten(def).concat(ex.hosentraeger ? RUMPF_TRAEGER_HINTEN : RUMPF);
-      for (const pose of POSEN) bilder.hinten[pose] = KW.ausText(hinten.concat(BEINE[pose]), Object.assign({}, pal, eigen && eigen.farben));
+      for (const pose of POSEN) {
+        const zeilen = eigen && eigen.hinten ? eigen.hinten.concat(BEINE[pose])
+          : figur(def, kopfHinten(def), ex.hosentraeger ? RUMPF_TRAEGER_HINTEN : RUMPF, BEINE[pose]);
+        bilder.hinten[pose] = KW.ausText(zeilen, Object.assign({}, pal, eigen && eigen.farben));
+      }
       return bilder;
     },
   };

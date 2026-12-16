@@ -109,7 +109,7 @@
       if (d.textContent !== p.blase.text) d.textContent = p.blase.text;
       d.style.display = 'block';
       d.style.opacity = Math.min(1, p.blase.rest * 3, (p.sprechDauer - p.blase.rest) * 6);
-      const kopfY = p.sitz ? p.sitz.y - 18 : p.y - 17;
+      const kopfY = p.kopfY();
       d.style.left = ox + (p.x - S.x) * skala + 'px';
       d.style.top = Math.max(oy + (kopfY - S.y) * skala, d.offsetHeight + 14) + 'px'; // nie über den oberen Rand
     }
