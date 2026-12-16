@@ -35,7 +35,9 @@ sitzt) steckt für alle gleich in `js/welt/bewohner.js`.
 | `sprechen.pause` | `[min, max]` Sekunden zwischen zwei Sätzen (Standard `[8, 20]`) |
 | `sprechen.dauer` | Sekunden, die eine Sprechblase sichtbar bleibt (Standard `3.5`) |
 | `tempo` | Pixel pro Sekunde beim Gehen (10 = gemütlich, 20 = flott) |
-| `vorlieben` | Wie gern jemand wohin geht: `stuhl`, `feuer`, `zelt`, `auto`, `ufer`, `baum`, `holz`, `klo` (geht rein, beim Rauskommen Duftwolke), `baugrube` (pinkelt hinein), `baden` (zieht sich am Ufer aus und schwimmt eine Runde; Standard 0), `wohnwagen`, `wiese` |
+| `vorlieben` | Wie gern jemand wohin geht: `stuhl`, `feuer`, `zelt`, `auto`, `ufer`, `baum`, `holz`, `klo` (geht rein, beim Rauskommen Duftwolke), `pinkeln` (in die Baugrube oder irgendwo auf der Wiese, nie im Lager rund ums Feuer; Bereich: `KW.PINKELVERBOT` in welt/bewohner.js), `baden` (zieht sich am Ufer aus, schwimmt eine Runde und trocknet sich danach mit dem Handtuch ab; Standard 1), `wohnwagen`, `wiese` |
+
+Weitere `extras`: `handtuch: '#Farbe'` legt die Handtuchfarbe fest (sonst zufällig).
 
 ## Beispiel
 
