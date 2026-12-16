@@ -434,6 +434,25 @@
   // kleine Noten (5 Pixel hoch)
   const NOTE = ['.XX', '.X.', '.X.', 'XX.', 'XX.'];
 
+  // Fahrweg: Stützpunkte (von unten links bis zu den Autos), zu einer weichen Linie geglättet
+  const FAHRWEG_PUNKTE = [[86, 284], [112, 254], [146, 239], [178, 237], [204, 235], [218, 224], [229, 209], [240, 194], [253, 179], [268, 166], [284, 157], [298, 152]];
+  function glatteLinie(p, schritt) {
+    const aus = [];
+    for (let i = 0; i < p.length - 1; i++) {
+      const p0 = p[Math.max(0, i - 1)], p1 = p[i], p2 = p[i + 1], p3 = p[Math.min(p.length - 1, i + 2)];
+      const n = Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / schritt);
+      for (let k = 0; k < n; k++) {
+        const t = k / n, t2 = t * t, t3 = t2 * t;
+        const f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+        aus.push({ x: f(p0[0], p1[0], p2[0], p3[0]), y: f(p0[1], p1[1], p2[1], p3[1]) });
+      }
+    }
+    const l = p[p.length - 1];
+    aus.push({ x: l[0], y: l[1] });
+    return aus;
+  }
+  O.malAuto = malAuto;
+
   // ================= Hilfen =================
   function bildEntity(bild, x, y, ax, ay, z) {
     return {
@@ -446,6 +465,7 @@
   O.bauen = function () {
     const welt = { entities: [], hindernisse: [], schatten: [], trampel: [], gruben: [], stuehle: [], zelte: [], autos: [] };
     const E = welt.entities;
+    welt.fahrweg = glatteLinie(FAHRWEG_PUNKTE, 1);
     const hindernis = (x0, y0, x1, y1) => welt.hindernisse.push({ x0, y0, x1, y1 });
 
     // --- Autos (rote Striche) ---

@@ -14,5 +14,5 @@ KW.Charaktere.anmelden({
     bier: '#6b3d14',
   },
   tempo: 16,
-  vorlieben: { feuer: 2, stuhl: 2, wiese: 2, ufer: 1, klo: 1 },
+  vorlieben: { feuer: 2, stuhl: 2, wiese: 2, ufer: 1, klo: 3 },
 });

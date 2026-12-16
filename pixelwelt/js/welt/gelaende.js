@@ -177,6 +177,16 @@
       const w = weg(x, y, dw);
       if (w) return w;
     }
+    if (opt.wegKarte) { // Fahrweg: zwei parallele Fahrspuren aus festgetretener Erde
+      const d = opt.wegKarte[y * KW.W + x];
+      if (d < 6) {
+        const n = (KW.noise2(x * 0.4, y * 0.4, 21) - 0.5) * 0.9;
+        const spur = Math.abs(d - 3.2 + n * 0.5);
+        if (spur < 1.2) return erde(x, y);
+        if (spur < 1.8 && KW.hash2(x, y, 22) < 0.5) return erde(x, y);
+        if (d < 2.2 && KW.hash2(x, y, 23) < 0.18) return erde(x, y); // Mittelstreifen etwas abgefahren
+      }
+    }
     for (const gr of opt.gruben || []) {
       const v = grube(x, y, gr);
       if (v) return v;
@@ -215,6 +225,19 @@
     const c = KW.canvas(W, H);
     const g = c.getContext('2d');
     const img = g.createImageData(W, H);
+    if (opt.fahrweg) { // Abstandskarte zur Mittellinie des Fahrwegs
+      const k = new Float32Array(W * H).fill(99);
+      for (const p of opt.fahrweg) {
+        for (let y = Math.floor(p.y - 6); y <= p.y + 6; y++) {
+          for (let x = Math.floor(p.x - 6); x <= p.x + 6; x++) {
+            if (x < 0 || y < 0 || x >= W || y >= H) continue;
+            const dd = Math.hypot(x - p.x, y - p.y), o = y * W + x;
+            if (dd < k[o]) k[o] = dd;
+          }
+        }
+      }
+      opt.wegKarte = k;
+    }
     const d = img.data;
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {

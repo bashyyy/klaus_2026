@@ -6,7 +6,7 @@
   const KW = window.KW;
   const G = KW.Gelaende;
 
-  const STANDARD_VORLIEBEN = { stuhl: 2, feuer: 2, zelt: 1, auto: 1, ufer: 1, baum: 1, holz: 1, klo: 1, pinkeln: 1, baden: 1, wohnwagen: 1, wiese: 2 };
+  const STANDARD_VORLIEBEN = { stuhl: 2, feuer: 2, zelt: 1, auto: 1, ufer: 1, baum: 1, holz: 1, klo: 2.5, pinkeln: 2.5, baden: 1, wohnwagen: 1, wiese: 2 };
   const GEHEN = ['gehen1', 'stehen', 'gehen2', 'stehen'];
 
   function gewichtetWaehlen(gewichte) {
@@ -16,6 +16,12 @@
     for (const k in gewichte) { r -= gewichte[k]; if (r <= 0) return k; }
     return 'wiese';
   }
+
+  // Stühle betritt man von der offenen Seite (nicht durchs Feuer): bei Stühlen oberhalb
+  // des Feuers von oben, bei denen unterhalb von unten. Beim Ankommen setzt man sich hin.
+  KW.stuhlZugang = function (s) {
+    return { x: s.x, y: s.richtung === 'hoch' ? s.y + 6 : s.y - 6 };
+  };
 
   // Zielorte in der Welt
   KW.zielFinden = function (welt, art) {
@@ -28,7 +34,8 @@
           const freie = welt.stuehle.filter((s) => !s.belegt);
           if (!freie.length) { art = 'feuer'; continue; }
           const s = KW.pick(freie);
-          return { x: s.x, y: s.y, dauer: KW.rand(10, 28), stuhl: s };
+          const an = KW.stuhlZugang(s);
+          return { x: an.x, y: an.y, dauer: KW.rand(10, 28), stuhl: s };
         }
         case 'feuer': {
           const a = Math.random() * Math.PI * 2;
@@ -174,6 +181,48 @@
       }
     }
 
+    // ---- Pizza: der Lieferant ruft, alle holen sich eine und essen sie auf den Stühlen ----
+    pizzaRuf(dienst) {
+      this.pizzaDienst = dienst;
+      this.pizza = 'gerufen';
+    }
+
+    pizzaHolen() {
+      const a = this.pizzaDienst.ausgabePunkt();
+      if (this.sitz) { this.sitz.belegt = null; this.sitz = null; }
+      if (this.ziel && this.ziel.stuhl && this.ziel.stuhl.belegt === this) this.ziel.stuhl.belegt = null; // war auf dem Weg zu einem Stuhl
+      let ziel = null;
+      for (let i = 0; i < 12 && !ziel; i++) {
+        const z = { x: a.x + KW.rand(-9, 9), y: a.y + KW.rand(2, 7) };
+        if (this.welt.wege.frei(z.x, z.y)) ziel = z;
+      }
+      const pfad = ziel && this.welt.wege.suche(this.x, this.y, ziel.x, ziel.y);
+      if (!pfad || !pfad.length) { this.zustand = 'warten'; this.timer = 1; return; }
+      ziel.dauer = 0.8; ziel.pizzaHolen = true; ziel.blickZu = a;
+      this.ziel = ziel; this.pfad = pfad; this.zustand = 'gehen';
+      this.pizza = 'unterwegs';
+    }
+
+    pizzaEssenGehen() {
+      // nächsten freien Stuhl nehmen, zu dem ein Weg führt; sonst ans Feuer stellen
+      const freie = this.welt.stuehle.filter((s) => !s.belegt);
+      freie.sort((a, b) => Math.hypot(a.x - this.x, a.y - this.y) - Math.hypot(b.x - this.x, b.y - this.y));
+      let ziel = null, pfad = null;
+      for (const s of freie) {
+        const an = KW.stuhlZugang(s);
+        pfad = this.welt.wege.suche(this.x, this.y, an.x, an.y);
+        if (pfad && pfad.length) { ziel = { x: an.x, y: an.y, stuhl: s }; break; }
+      }
+      if (!ziel) {
+        ziel = KW.zielFinden(this.welt, 'feuer');
+        pfad = this.welt.wege.suche(this.x, this.y, ziel.x, ziel.y);
+      }
+      ziel.dauer = KW.rand(25, 35); ziel.essen = true;
+      if (!pfad || !pfad.length) { this.pizza = 'isst'; this.zustand = 'warten'; this.timer = ziel.dauer; return; }
+      if (ziel.stuhl) ziel.stuhl.belegt = this;
+      this.ziel = ziel; this.pfad = pfad; this.zustand = 'gehen';
+    }
+
     schauen(ziel) {
       const dx = ziel.x - this.x, dy = ziel.y - this.y;
       if (dy < -Math.abs(dx) * 0.7) { this.ansicht = 'hinten'; return; }
@@ -194,6 +243,21 @@
 
     ankommen() {
       const z = this.ziel;
+      if (z.pizzaHolen) {
+        this.schauen(z.blickZu);
+        if (this.pizzaDienst.abgeholt()) {
+          this.pizza = 'hat';
+          this.zustand = 'warten'; this.timer = 0.7; // kurz bedanken, dann zum Stuhl
+        } else {
+          this.pizza = null; this.zustand = 'warten'; this.timer = 1;
+        }
+        return;
+      }
+      if (z.essen && this.pizza === 'hat') {
+        this.pizza = 'isst';
+        this.bissTimer = KW.rand(1, 3);
+        if (Math.random() < 0.6) this.blase = { text: KW.pick(['Mmmh, Pizza!', 'Lecker!', 'Mjam!']), rest: 2.5 };
+      }
       if (z.klo) {
         this.zustand = 'klo';
         this.timer = z.dauer;
@@ -229,6 +293,7 @@
 
     update(dt) {
       this.anim += dt;
+      if (this.pizza === 'gerufen' && (this.zustand === 'warten' || this.zustand === 'gehen')) this.pizzaHolen();
       if (this.zustand === 'klo') {
         this.timer -= dt;
         if (this.timer <= 0) { // raus und Duftwolke
@@ -263,12 +328,17 @@
           this.blick = KW.pick(['C', 'C', 'L', 'R']);
         }
         if (this.timer <= 0) {
-          if (this.sitz) { this.sitz.belegt = null; this.sitz = null; }
-          this.neuesZiel();
+          if (this.pizza === 'hat') { this.pizzaEssenGehen(); }
+          else {
+            if (this.pizza === 'isst') this.pizza = null; // aufgegessen
+            if (this.sitz) { this.sitz.belegt = null; this.sitz = null; }
+            this.neuesZiel();
+          }
         }
       }
       this.z = this.sitz ? this.sitz.y + 0.5 : this.y;
-      if (this.ex.raucht && this.zustand !== 'baden') this.rauchen(dt);
+      if (this.pizza === 'isst') this.bissTimer -= dt;
+      if (this.ex.raucht && this.zustand !== 'baden' && this.pizza !== 'isst') this.rauchen(dt);
       this.sprechenUpdate(dt);
     }
 
@@ -473,13 +543,40 @@
       }
       const bild = this.bild(), halb = bild.width >> 1;
       ctx.drawImage(bild, px - halb, top);
+      if (this.pizza === 'hat' || this.pizza === 'isst') this.pizzaMalen(ctx, px, top, bild);
       if (this.ansicht === 'vorne') {
-        if (this.ex.raucht) this.zigaretteMalen(ctx, px, top);
+        if (this.ex.raucht && this.pizza !== 'isst') this.zigaretteMalen(ctx, px, top);
         if (this.ex.bier) this.flasche(ctx, px + halb, top);
       } else if (this.ex.bier) {
         this.flasche(ctx, px - halb - 1, top);
       }
       if (this.zustand === 'pinkeln') this.strahlMalen(ctx);
+    }
+
+    // Pizzakarton tragen bzw. Pizza auf dem Schoß essen, ab und zu ein Stück zum Mund
+    pizzaMalen(ctx, px, top, bild) {
+      if (this.pizza === 'hat') { // Karton vor dem Bauch
+        const y = top + 9;
+        ctx.fillStyle = '#e8dcc0'; ctx.fillRect(px - 4, y, 9, 2);
+        ctx.fillStyle = '#c9b48a'; ctx.fillRect(px - 4, y + 1, 9, 1);
+        ctx.fillStyle = '#c0392b'; ctx.fillRect(px, y, 1, 1);
+        return;
+      }
+      const vorne = this.ansicht === 'vorne';
+      const beiss = this.bissTimer < 0.9;
+      if (this.bissTimer <= 0) this.bissTimer = KW.rand(1.8, 3.5);
+      if (vorne) { // offener Karton mit Pizza auf dem Schoß
+        const y = top + bild.height - 7;
+        ctx.fillStyle = '#e8dcc0'; ctx.fillRect(px - 5, y, 11, 3);
+        ctx.fillStyle = '#d39b4a'; ctx.fillRect(px - 4, y, 9, 2);
+        ctx.fillStyle = '#f4c542'; ctx.fillRect(px - 3, y, 7, 1);
+        ctx.fillStyle = '#c0392b'; ctx.fillRect(px - 2, y, 1, 1); ctx.fillRect(px + 2, y + 1, 1, 1);
+      }
+      // Pizzastück in der Hand: beim Abbeißen am Mund, sonst etwas tiefer
+      const sx = vorne ? px - 3 : px + 4, sy = beiss ? top + 5 : top + 8;
+      ctx.fillStyle = '#d39b4a'; ctx.fillRect(sx - 1, sy, 1, 2);
+      ctx.fillStyle = '#f4c542'; ctx.fillRect(sx, sy, 2, 1); ctx.fillRect(sx, sy + 1, 1, 1);
+      ctx.fillStyle = '#c0392b'; ctx.fillRect(sx + 1, sy, 1, 1);
     }
 
     // Bierflasche in der Hand; extras.bier: true (grün) oder eine Farbe, z. B. '#6b3d14' (braun)

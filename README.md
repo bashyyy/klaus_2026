@@ -14,5 +14,5 @@ keine Engine, kein Build-Schritt.
 - Gelände (Fluss, Bahn, Straße): `pixelwelt/js/welt/gelaende.js`
 - Dinge (Autos, Zelte, Feuer, Holzstapel, Klo …) und ihre Positionen: `pixelwelt/js/welt/objekte.js`
 - Verhalten der Leute: `pixelwelt/js/welt/bewohner.js`
-- Autos und Radfahrer auf der Straße: `pixelwelt/js/welt/verkehr.js`
+- Autos und Radfahrer auf der Straße: `pixelwelt/js/welt/verkehr.js, pizza.js (Pizzalieferant, in der Konsole sofort mit `KW.Pizza.jetzt()`)`
 - Bildausschnitt / Zoom: `KW.SICHT` in `pixelwelt/js/pixel.js`
