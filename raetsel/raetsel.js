@@ -35,6 +35,14 @@
   var SVG_NS = 'http://www.w3.org/2000/svg';
   var svg = document.getElementById('raetsel-svg');
   var meldung = document.getElementById('meldung');
+  var zaehlerEl = document.getElementById('fehlversuche');
+
+  // Fehlversuche zählen pro Browser-Sitzung (bleibt beim Neuladen erhalten,
+  // beginnt in einem neuen Tab wieder bei 0).
+  var ZAEHLER_KEY = 'raetsel-fehlversuche';
+  var fehlversuche = 0;
+  try { fehlversuche = parseInt(sessionStorage.getItem(ZAEHLER_KEY), 10) || 0; } catch (e) { /* z. B. privater Modus */ }
+  zaehlerEl.textContent = fehlversuche;
 
   svg.setAttribute('viewBox', [VIEWBOX.x, VIEWBOX.y, VIEWBOX.w, VIEWBOX.h].join(' '));
 
@@ -134,6 +142,9 @@
       window.dispatchEvent(new CustomEvent('raetsel-geloest'));
     } else {
       gesperrt = true;
+      fehlversuche++;
+      zaehlerEl.textContent = fehlversuche;
+      try { sessionStorage.setItem(ZAEHLER_KEY, String(fehlversuche)); } catch (e) { /* egal */ }
       svg.classList.add('fehler');
       zeigeMeldung('Fehlversuch, versuche es noch einmal', 'fehler-text');
       if (navigator.vibrate) navigator.vibrate(200);
