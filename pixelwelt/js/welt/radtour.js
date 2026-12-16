@@ -5,8 +5,8 @@
   'use strict';
   const KW = window.KW;
 
-  const ERSTE = [90, 180];    // Sekunden bis zum ersten Mal
-  const ABSTAND = [200, 400]; // Sekunden zwischen zwei Touren
+  const ERSTE = [70, 140];    // Sekunden bis zum ersten Mal
+  const ABSTAND = [150, 300]; // Sekunden zwischen zwei Touren
   const TEMPO = 16;
 
   // Seitenansicht, fährt nach rechts. Zwei Bilder für die Pedale.
