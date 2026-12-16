@@ -68,7 +68,7 @@
           break;
         case 'baugrube': {
           // an den Südrand der Baugrube, mit dem Rücken zum Betrachter
-          const gr = welt.gruben[0];
+          const gr = KW.pick(welt.gruben); // tiefe Baugrube oder flache Erdstelle beim Bagger
           z = { x: gr.x + j(gr.rx * 0.6), y: gr.y + gr.ry + 4, dauer: KW.rand(4, 7), pinkeln: true };
           break;
         }
@@ -84,14 +84,15 @@
 
   // Comic-Duftwolke: grünliche Schwaden, die wabernd aufsteigen, plus Fliegen
   KW.duftwolke = function (x, y) {
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 34; i++) {
       KW.partikelNeu({
-        x: x + KW.rand(-6, 6), y: y + KW.rand(-2, 6), vx: KW.rand(-5, 5), vy: KW.rand(-7, -2),
-        leben: KW.rand(1.8, 3.2), farbe: KW.pick(['#9acd32', '#b5d94a', '#7fae2a', '#c8e06a']), alpha: 0.75, groesse: 1, wachsen: 2, wind: KW.rand(-2, 2),
+        x: x + KW.rand(-6, 6), y: y + KW.rand(-2, 6), vx: KW.rand(-3, 3), vy: KW.rand(-3.5, -1),
+        leben: KW.rand(6.8, 8.2), // ca. 5 Sekunden länger sichtbar
+        farbe: KW.pick(['#9acd32', '#7fbf3f', '#b5d94a', '#c8e06a']), alpha: 0.9, groesse: 2, wachsen: 2, wind: KW.rand(-2, 2),
       });
     }
     for (let i = 0; i < 4; i++) {
-      KW.partikelNeu({ x: x + KW.rand(-5, 5), y: y + KW.rand(-4, 4), vx: KW.rand(-12, 12), vy: KW.rand(-10, 4), leben: KW.rand(2.5, 4), farbe: '#1d1d1d', alpha: 1, wind: KW.rand(-20, 20) });
+      KW.partikelNeu({ x: x + KW.rand(-5, 5), y: y + KW.rand(-4, 4), vx: KW.rand(-12, 12), vy: KW.rand(-10, 4), leben: KW.rand(7, 9), farbe: '#1d1d1d', alpha: 1, wind: KW.rand(-20, 20) });
     }
   };
 
@@ -417,8 +418,11 @@
     // Bierflasche in der Hand; extras.bier: true (grün) oder eine Farbe, z. B. '#6b3d14' (braun)
     flasche(ctx, x, top) {
       const farbe = typeof this.ex.bier === 'string' ? this.ex.bier : '#4a9a3f';
-      ctx.fillStyle = KW.shade(farbe, 0.65); ctx.fillRect(x, top + 8, 1, 1);
-      ctx.fillStyle = farbe; ctx.fillRect(x, top + 9, 1, 3);
+      // 2 Pixel breit: Hals oben, Bauch mit hellem Etikett
+      ctx.fillStyle = KW.shade(farbe, 0.6); ctx.fillRect(x, top + 7, 1, 2);
+      ctx.fillStyle = farbe; ctx.fillRect(x, top + 9, 2, 4);
+      ctx.fillStyle = KW.shade(farbe, 1.35); ctx.fillRect(x, top + 9, 1, 3);
+      ctx.fillStyle = '#efe3c0'; ctx.fillRect(x, top + 10, 2, 1);
     }
   }
 

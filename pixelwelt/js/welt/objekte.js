@@ -475,6 +475,10 @@
       E.push(bildEntity(b, bx, by, 20, b.height - 1));
       hindernis(bx - 19, by - 8, bx + 18, by + 1);
       welt.schatten.push({ x: bx - 4, y: by, rx: 16, ry: 3 });
+      // flache Erdstelle links unterhalb des Baggers
+      const fl = { x: 147, y: 149, rx: 13, ry: 6, flach: true };
+      welt.gruben.push(fl);
+      hindernis(fl.x - fl.rx, fl.y - fl.ry, fl.x + fl.rx, fl.y + fl.ry - 2);
     }
     {
       const b = malBusch(15, 10, 31);
