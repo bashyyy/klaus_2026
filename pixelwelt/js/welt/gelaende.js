@@ -153,6 +153,10 @@
     if (e > 1.45) return null;
     const r = KW.hash2(x, y, 16);
     if (e > 1) return r < 0.5 ? '#a88b5a' : '#b89b68'; // aufgewühlter Rand
+    if (g.flach) { // flache Erdstelle ohne Wände
+      if (KW.noise2(x * 0.35, y * 0.35, 25) > 0.7) return '#9c7f50';
+      return r < 0.33 ? '#8e6a42' : r < 0.66 ? '#9a7748' : '#83613c';
+    }
     const vonOben = y - (g.y - g.ry * Math.pow(Math.max(0, 1 - dx ** 4), 0.25));
     if (vonOben < 4) return r < 0.5 ? '#4e3622' : '#5a3f27'; // Wand im Schatten
     if (vonOben < 5) return '#6a4a2e';
