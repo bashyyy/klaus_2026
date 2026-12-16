@@ -37,7 +37,7 @@ sitzt) steckt für alle gleich in `js/welt/bewohner.js`.
 | `tempo` | Pixel pro Sekunde beim Gehen (10 = gemütlich, 20 = flott) |
 | `vorlieben` | Wie gern jemand wohin geht: `stuhl`, `feuer`, `zelt`, `auto`, `ufer`, `baum`, `holz`, `klo` (geht rein, beim Rauskommen Duftwolke), `pinkeln` (in die Baugrube oder irgendwo auf der Wiese, nie im Lager rund ums Feuer; Bereich: `KW.PINKELVERBOT` in welt/bewohner.js), `baden` (zieht sich am Ufer aus, schwimmt eine Runde und trocknet sich danach mit dem Handtuch ab; Standard 1), `wohnwagen`, `wiese` |
 
-Weitere `extras`: `handtuch: '#Farbe'` legt die Handtuchfarbe fest (sonst zufällig).
+Weitere `extras`: `handtuch: '#Farbe'` legt die Handtuchfarbe fest (sonst zufällig). `dart: true` lässt die Figur immer im Pavillon Dart spielen (nur zum Pizzaessen unterbricht sie); nach drei Würfen ruft sie „180!“, „9-Darter!“, „12-Darter!“, „Bullseye!“ oder „Robin Hood!“.
 
 ## Beispiel
 

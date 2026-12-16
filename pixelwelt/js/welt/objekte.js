@@ -431,6 +431,38 @@
     };
     return KW.kontur(KW.ausText(BOOMBOX, pal), 0.7);
   }
+  // ================= Pavillon mit Dartscheibe =================
+  // Weißer Faltpavillon (3/4-Ansicht): spitzes Dach mit gewelltem Volant, vier Stangen.
+  // Hinten in der Mitte hängt die Dartscheibe.
+  function malPavillon() {
+    const w = 23, h = 22, dach = 9;
+    return KW.kontur(KW.paint(w, h, (x, y) => {
+      if (y < dach) { // Dach: Spitze in der Mitte, links heller, rechts im Schatten
+        const halb = (w - 1) / 2, rand = Math.abs(x - halb);
+        if (rand > halb * (y + 1) / dach + 0.6) return null;
+        if (y === dach - 1 && x % 3 === 1) return '#d9dde2'; // Volant-Wellen
+        return x < halb ? '#fbfbfb' : x === Math.round(halb) ? '#e4e7eb' : '#eceff2';
+      }
+      if (y === dach && x % 3 !== 2) return '#dfe3e8'; // Volant
+      // Stangen: vorne außen, hinten etwas eingerückt (Tiefe)
+      if ((x === 0 || x === w - 1) && y < h) return '#9aa0a6';
+      if ((x === 4 || x === w - 5) && y < h - 5) return '#b9bec4';
+      return null;
+    }), 0.8);
+  }
+  // Dartscheibe, 7 x 7: schwarzer Rand, Ringe rot/grün, Felder hell/dunkel, Bull in der Mitte
+  function malDartscheibe() {
+    return KW.paint(7, 7, (x, y) => {
+      const dx = x - 3, dy = y - 3, r = Math.hypot(dx, dy);
+      if (r > 3.6) return null;
+      if (r > 2.9) return '#1d1d1d';
+      if (r < 0.6) return '#c0392b';
+      if (r < 1.3) return '#27ae60';
+      if (r > 2.2 && r <= 2.9) return (x + y) % 2 ? '#c0392b' : '#27ae60';
+      return (x + y) % 2 ? '#efe3c0' : '#2b2b2b';
+    });
+  }
+
   // kleine Noten (5 Pixel hoch)
   const NOTE = ['.XX', '.X.', '.X.', 'XX.', 'XX.'];
 
@@ -548,8 +580,8 @@
     // --- Zelte (schwarze Kreise) ---
     const zelte = [
       { x: 255, y: 183, z: tunnelzelt('#2f6fb3', 13, 10, 22) },
-      { x: 244, y: 206, z: giebelzelt('#3f8f5a', 21, 13, 10) },
-      { x: 226, y: 228, z: kuppelzelt('#e07b2a', null, 23, 12, 6) },
+      { x: 251, y: 197, z: giebelzelt('#3f8f5a', 21, 13, 10) }, // näher am blauen Zelt
+      { x: 219, y: 238, z: kuppelzelt('#e07b2a', null, 23, 12, 6) }, // näher am roten Zelt
       { x: 207, y: 250, z: kuppelzelt('#c0392b', '#9aa3ab', 21, 11, 6) },
       { x: 125, y: 240, z: giebelzelt('#e9c341', 13, 9, 7) },
     ];
@@ -638,6 +670,23 @@
       hindernis(bx - 7, by - 4, bx + 7, by + 1);
       welt.schatten.push({ x: bx + 1, y: by, rx: 8, ry: 2 });
       welt.boombox = { x: bx, y: by };
+    }
+
+    // --- Weißer Pavillon zwischen orangem und grünem Zelt, mit Dartscheibe ---
+    {
+      const px = 238, py = 222; // vordere Stangen stehen auf py
+      const pav = malPavillon(), brett = malDartscheibe();
+      const links = px - (pav.width >> 1), oben = py - pav.height + 1;
+      // Dartscheibe hängt an der hinteren Querstange (hinter dem Spieler)
+      E.push({ z: py - 6, malen(ctx) {
+        ctx.fillStyle = '#6b4a2b'; ctx.fillRect(px - 5, oben + 9, 11, 9); // Holzbrett hinter der Scheibe
+        ctx.fillStyle = '#4e3520'; ctx.fillRect(px - 5, oben + 17, 11, 1);
+        ctx.drawImage(brett, px - 3, oben + 10);
+      } });
+      E.push(bildEntity(pav, px, py, pav.width >> 1, pav.height - 1, py + 0.2));
+      hindernis(px - 5, py - 8, px + 6, py - 5); // nur das Brett hinten
+      welt.schatten.push({ x: px, y: py - 3, rx: 12, ry: 4 });
+      welt.dart = { x: px - 7, y: py + 3, brett: { x: px, y: oben + 13 } }; // Spieler steht links davor, damit man die Scheibe sieht
     }
 
     const STUHL_FARBEN = ['#2e86c1', '#c0392b', '#27ae60', '#8e44ad', '#f39c12', '#16a085'];

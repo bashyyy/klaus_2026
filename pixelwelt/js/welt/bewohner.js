@@ -188,15 +188,16 @@
     }
 
     pizzaHolen() {
+      if (!this.pizzaDienst.aktiv()) { this.pizza = null; return; } // Lieferant schon weg
       const a = this.pizzaDienst.ausgabePunkt();
-      if (this.sitz) { this.sitz.belegt = null; this.sitz = null; }
+      this.aufstehen();
       if (this.ziel && this.ziel.stuhl && this.ziel.stuhl.belegt === this) this.ziel.stuhl.belegt = null; // war auf dem Weg zu einem Stuhl
       let ziel = null;
       for (let i = 0; i < 12 && !ziel; i++) {
         const z = { x: a.x + KW.rand(-9, 9), y: a.y + KW.rand(2, 7) };
         if (this.welt.wege.frei(z.x, z.y)) ziel = z;
       }
-      const pfad = ziel && this.welt.wege.suche(this.x, this.y, ziel.x, ziel.y);
+      const pfad = ziel && this.wegZu(ziel.x, ziel.y);
       if (!pfad || !pfad.length) { this.zustand = 'warten'; this.timer = 1; return; }
       ziel.dauer = 0.8; ziel.pizzaHolen = true; ziel.blickZu = a;
       this.ziel = ziel; this.pfad = pfad; this.zustand = 'gehen';
@@ -210,17 +211,42 @@
       let ziel = null, pfad = null;
       for (const s of freie) {
         const an = KW.stuhlZugang(s);
-        pfad = this.welt.wege.suche(this.x, this.y, an.x, an.y);
+        pfad = this.wegZu(an.x, an.y);
         if (pfad && pfad.length) { ziel = { x: an.x, y: an.y, stuhl: s }; break; }
       }
       if (!ziel) {
         ziel = KW.zielFinden(this.welt, 'feuer');
-        pfad = this.welt.wege.suche(this.x, this.y, ziel.x, ziel.y);
+        pfad = this.wegZu(ziel.x, ziel.y);
       }
       ziel.dauer = KW.rand(25, 35); ziel.essen = true;
       if (!pfad || !pfad.length) { this.pizza = 'isst'; this.zustand = 'warten'; this.timer = ziel.dauer; return; }
       if (ziel.stuhl) ziel.stuhl.belegt = this;
       this.ziel = ziel; this.pfad = pfad; this.zustand = 'gehen';
+    }
+
+    // Weg von hier zu (x, y). Steht man an einer engen Stelle (z. B. direkt am Ufer
+    // nach dem Baden), wird ein Startpunkt in der Nähe probiert und der Schritt dorthin vorangestellt.
+    wegZu(x, y) {
+      const w = this.welt.wege;
+      let pfad = w.suche(this.x, this.y, x, y);
+      if (pfad && pfad.length) return pfad;
+      for (const r of [4, 8, 12]) {
+        for (const [dx, dy] of [[-1, 0], [0, 1], [0, -1], [1, 0], [-1, 1], [-1, -1]]) {
+          const sx = this.x + dx * r, sy = this.y + dy * r;
+          if (!w.frei(sx, sy)) continue;
+          pfad = w.suche(sx, sy, x, y);
+          if (pfad && pfad.length) return [{ x: sx, y: sy }].concat(pfad);
+        }
+      }
+      return null;
+    }
+
+    // vom Stuhl aufstehen und auf die offene Seite treten (nicht ins Feuer)
+    aufstehen() {
+      if (!this.sitz) return;
+      const an = KW.stuhlZugang(this.sitz);
+      this.x = an.x; this.y = an.y;
+      this.sitz.belegt = null; this.sitz = null;
     }
 
     schauen(ziel) {
@@ -231,9 +257,10 @@
     }
 
     neuesZiel() {
-      const art = gewichtetWaehlen(this.vorlieben);
-      const ziel = KW.zielFinden(this.welt, art);
-      const pfad = this.welt.wege.suche(this.x, this.y, ziel.x, ziel.y);
+      // extras.dart: spielt immer Dart im Pavillon (außer beim Pizzaessen)
+      const art = this.ex.dart && this.welt.dart ? 'dart' : gewichtetWaehlen(this.vorlieben);
+      const ziel = art === 'dart' ? { x: this.welt.dart.x, y: this.welt.dart.y, dart: true } : KW.zielFinden(this.welt, art);
+      const pfad = this.wegZu(ziel.x, ziel.y);
       if (!pfad || !pfad.length) { this.timer = 1; return; }
       if (ziel.stuhl) ziel.stuhl.belegt = this;
       this.ziel = ziel;
@@ -257,6 +284,12 @@
         this.pizza = 'isst';
         this.bissTimer = KW.rand(1, 3);
         if (Math.random() < 0.6) this.blase = { text: KW.pick(['Mmmh, Pizza!', 'Lecker!', 'Mjam!']), rest: 2.5 };
+      }
+      if (z.dart) {
+        this.zustand = 'dart';
+        this.ansicht = 'hinten';
+        this.darts = []; this.wurfTimer = KW.rand(0.8, 1.6); this.wurf = null;
+        return;
       }
       if (z.klo) {
         this.zustand = 'klo';
@@ -293,7 +326,7 @@
 
     update(dt) {
       this.anim += dt;
-      if (this.pizza === 'gerufen' && (this.zustand === 'warten' || this.zustand === 'gehen')) this.pizzaHolen();
+      if (this.pizza === 'gerufen' && (this.zustand === 'warten' || this.zustand === 'gehen' || this.zustand === 'dart')) this.pizzaHolen();
       if (this.zustand === 'klo') {
         this.timer -= dt;
         if (this.timer <= 0) { // raus und Duftwolke
@@ -303,6 +336,8 @@
           this.y += 4;
           KW.duftwolke(this.welt.klo.x, this.welt.klo.y - 14);
         }
+      } else if (this.zustand === 'dart') {
+        this.dartUpdate(dt);
       } else if (this.zustand === 'pinkeln') {
         this.timer -= dt;
         if (this.timer <= 0) { this.zustand = 'warten'; this.timer = 0.5; this.ansicht = 'vorne'; }
@@ -331,7 +366,7 @@
           if (this.pizza === 'hat') { this.pizzaEssenGehen(); }
           else {
             if (this.pizza === 'isst') this.pizza = null; // aufgegessen
-            if (this.sitz) { this.sitz.belegt = null; this.sitz = null; }
+            this.aufstehen();
             this.neuesZiel();
           }
         }
@@ -375,6 +410,49 @@
         const y = Math.max(90, Math.min(178, this.y + KW.rand(-10, 10)));
         const l = G.uferL(y), r = G.uferR(y);
         this.badZiel = { x: KW.rand(l + 8, Math.min(r - 8, l + 40)), y };
+      }
+    }
+
+    // Dart: drei Würfe, dann ein Ausruf, Pfeile rausziehen, von vorn
+    dartUpdate(dt) {
+      if (this.wurf) { // Pfeil fliegt
+        this.wurf.t += dt / 0.35;
+        if (this.wurf.t >= 1) {
+          this.darts.push(this.wurf.ziel);
+          this.wurf = null;
+          if (this.darts.length === 3) {
+            this.blase = { text: KW.pick(['180!', '9-Darter!', '12-Darter!', 'Bullseye!', 'Robin Hood!']), rest: 2.8 };
+            this.wurfTimer = 4; // jubeln, dann Pfeile holen
+          }
+        }
+        return;
+      }
+      this.wurfTimer -= dt;
+      if (this.wurfTimer > 0) return;
+      if (this.darts.length >= 3) { this.darts = []; this.wurfTimer = KW.rand(1, 2); return; }
+      const b = this.welt.dart.brett;
+      const px = Math.round(this.x), top = this.oben();
+      this.wurf = { t: 0, von: { x: px + 3, y: top + 3 }, ziel: { x: b.x + KW.rand(-2, 2), y: b.y + KW.rand(-2, 2) } };
+      this.wurfTimer = KW.rand(1.2, 2);
+    }
+
+    dartMalen(ctx) {
+      if (this.zustand !== 'dart') return;
+      for (const d of this.darts || []) { // steckende Pfeile
+        const x = Math.round(d.x), y = Math.round(d.y);
+        ctx.fillStyle = '#3a3a3a'; ctx.fillRect(x, y, 1, 1);
+        ctx.fillStyle = '#f1c40f'; ctx.fillRect(x - 1, y + 1, 1, 1);
+      }
+      const px = Math.round(this.x), top = this.oben();
+      if (this.wurf) {
+        const w = this.wurf, t = Math.min(1, w.t);
+        const x = w.von.x + (w.ziel.x - w.von.x) * t, y = w.von.y + (w.ziel.y - w.von.y) * t - Math.sin(t * Math.PI) * 3;
+        ctx.fillStyle = '#3a3a3a'; ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+        ctx.fillStyle = '#f1c40f'; ctx.fillRect(Math.round(x) - 1, Math.round(y) + 1, 1, 1);
+        ctx.fillStyle = this.def.farben.haut; ctx.fillRect(px + 3, top + 2, 1, 3); // Wurfarm oben
+      } else if (this.wurfTimer < 0.5 && (this.darts || []).length < 3) {
+        ctx.fillStyle = this.def.farben.haut; ctx.fillRect(px + 3, top + 3, 1, 3); // ausholen
+        ctx.fillStyle = '#3a3a3a'; ctx.fillRect(px + 3, top + 2, 1, 1);
       }
     }
 
@@ -551,6 +629,7 @@
         this.flasche(ctx, px - halb - 1, top);
       }
       if (this.zustand === 'pinkeln') this.strahlMalen(ctx);
+      this.dartMalen(ctx);
     }
 
     // Pizzakarton tragen bzw. Pizza auf dem Schoß essen, ab und zu ein Stück zum Mund
