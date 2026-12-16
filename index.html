@@ -7,9 +7,12 @@
   <link rel="stylesheet" href="pixelwelt/css/pixelwelt.css">
 </head>
 <body>
-  <a class="raetsel-knopf" href="raetsel/">Zum Rätsel</a>
-  <div id="blasen"></div>
-  <canvas id="welt" aria-label="Animierte Pixelwelt: Zeltlager an der Naab mit Lagerfeuer"></canvas>
+  <!-- Bühne: auf Handys im Hochformat wird sie um 90° gedreht (siehe pixelwelt.css) -->
+  <div id="buehne">
+    <canvas id="welt" aria-label="Animierte Pixelwelt: Zeltlager an der Naab mit Lagerfeuer"></canvas>
+    <div id="blasen"></div>
+    <a class="raetsel-knopf" href="raetsel/">Zum Rätsel</a>
+  </div>
 
   <script src="pixelwelt/js/pixel.js"></script>
   <script src="pixelwelt/js/welt/gelaende.js"></script>
