@@ -53,15 +53,31 @@
       '<canvas id="geschenk-bild"></canvas>' +
       '<div class="geschenk-text"><p class="geschenk-ober">Uncle Sam hat folgendes Upgrade freigeschaltet:</p>' +
       '<p class="geschenk-titel">Klappstuhl 2.0</p></div>' +
-      '<p class="geschenk-weiter">Tippen zum Weitermachen</p>';
+      '<p class="geschenk-weiter">Tippen zum Weitermachen</p>' +
+      '<p class="geschenk-weiter geschenk-start da">Tippen zum Auspacken</p>';
     document.body.appendChild(ov);
     const cv = ov.querySelector('canvas');
     let g = cv.getContext('2d'); // wird für das Stuhl-Sprite kurz umgehängt
     const text = ov.querySelector('.geschenk-text');
     const weiter = ov.querySelector('.geschenk-weiter');
-    // Nach der Animation: Tippen/Klicken irgendwo -> zurück in die Welt, K1 holt den Stuhl
+    const startHinweis = ov.querySelector('.geschenk-start');
+    // Fanfare (sounds/klappstuhl-fanfare.mp3, beginnt mit 0,9 s Stille, damit der
+    // Schlussakkord mit dem Lichtblitz kommt). Browser spielen Ton erst nach einem Tippen
+    // auf dieser Seite, deshalb startet die Animation mit "Tippen zum Auspacken".
+    const fanfare = new Audio('pixelwelt/sounds/klappstuhl-fanfare.mp3');
+    fanfare.preload = 'auto';
+    let bereit = false;
+    // Erstes Tippen: auspacken (Animation + Ton). Nach der Animation: Tippen irgendwo ->
+    // zurück in die Welt, K1 holt den Stuhl
     ov.addEventListener('click', () => {
+      if (!bereit) {
+        bereit = true; start = null;
+        startHinweis.remove();
+        try { const p = fanfare.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ohne Ton weiter */ }
+        return;
+      }
       if (!weiter.classList.contains('da')) return;
+      fanfare.pause();
       lauf = false; ov.remove();
       szene();
     });
@@ -178,15 +194,33 @@
       for (const tl of teile) tl.malen();
     }
 
+    // Geschenkpaket vor dem Auspacken: wackelt ein bisschen, Schleife oben
+    function paket(sek, m) {
+      const k = Math.max(1, Math.floor(m / 40)), w = 18 * k, h = 14 * k;
+      const wack = Math.round(Math.sin(sek * 9) * k * (Math.sin(sek * 1.7) > 0.4 ? 1 : 0));
+      const x = Math.round(W / 2 - w / 2) + wack, y = Math.round(H / 2 - h / 2 + 4 * k);
+      g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x + k, y + h, w, k * 2);
+      g.fillStyle = '#c0392b'; g.fillRect(x, y, w, h);                       // Karton
+      g.fillStyle = '#e74c3c'; g.fillRect(x - k, y - 4 * k, w + 2 * k, 4 * k); // Deckel
+      g.fillStyle = '#ffd54a'; g.fillRect(x + w / 2 - k, y - 4 * k, 2 * k, h + 4 * k); // Band
+      g.fillRect(x - k, y - 3 * k, w + 2 * k, k);
+      g.fillStyle = '#ffd54a'; // Schleife
+      g.fillRect(x + w / 2 - 5 * k, y - 8 * k, 4 * k, 3 * k); g.fillRect(x + w / 2 + k, y - 8 * k, 4 * k, 3 * k);
+      g.fillRect(x + w / 2 - 3 * k, y - 6 * k, 6 * k, 2 * k);
+      g.fillStyle = '#b8901f'; g.fillRect(x + w / 2 - k, y - 6 * k, 2 * k, 2 * k);
+      if (Math.sin(sek * 4) > 0.6) { g.fillStyle = '#fff'; g.fillRect(x + w + 2 * k, y - 6 * k, k, k); g.fillRect(x - 3 * k, y + 2 * k, k, k); }
+    }
+
     let lauf = true, start = null;
     function bild(jetzt) {
       if (!lauf) return;
-      if (start === null) start = jetzt;
-      const t = (jetzt - start) / 1000;
       const m = Math.min(W, H), hoch = H > W * 1.15;
       g.imageSmoothingEnabled = false; // scharfe Pixel beim Vergrößern
       g.fillStyle = '#0d1b2a';
       g.fillRect(0, 0, W, H);
+      if (!bereit) { paket(jetzt / 1000, m); requestAnimationFrame(bild); return; }
+      if (start === null) start = jetzt;
+      const t = (jetzt - start) / 1000;
 
       // Stuhl so groß, dass er unter die Schrift passt
       const kStuhl = Math.min(W / 50, H * (hoch ? 0.3 : 0.42) / 34);

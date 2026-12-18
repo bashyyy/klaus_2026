@@ -207,3 +207,4 @@ html, body {
   transform-origin: 0 0;
 }
 .geschenk-szene .wisch-pfeil { display: none; }
+.geschenk-start { bottom: auto; top: 74%; }
