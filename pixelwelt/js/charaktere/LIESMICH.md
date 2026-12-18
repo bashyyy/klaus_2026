@@ -35,7 +35,7 @@ sitzt) steckt für alle gleich in `js/welt/bewohner.js`.
 | `sprechen.pause` | `[min, max]` Sekunden zwischen zwei Sätzen (Standard `[8, 20]`) |
 | `sprechen.dauer` | Sekunden, die eine Sprechblase sichtbar bleibt (Standard `3.5`) |
 | `tempo` | Pixel pro Sekunde beim Gehen (10 = gemütlich, 20 = flott) |
-| `vorlieben` | Wie gern jemand wohin geht: `stuhl`, `feuer`, `zelt`, `auto`, `ufer`, `baum`, `holz`, `klo` (geht rein, beim Rauskommen Duftwolke), `pinkeln` (in die Baugrube oder irgendwo auf der Wiese, nie im Lager rund ums Feuer; Bereich: `KW.PINKELVERBOT` in welt/bewohner.js), `baden` (zieht sich am Ufer aus, schwimmt eine Runde und tropft danach noch 5 Sekunden; Standard 1), `wohnwagen`, `wiese` |
+| `vorlieben` | Wie gern jemand wohin geht: `stuhl` (jede Figur hat ihren festen Stuhl am Feuer, Zuordnung `BESITZER` in welt/objekte.js), `feuer`, `zelt`, `auto`, `ufer`, `baum`, `holz`, `klo` (geht rein, beim Rauskommen Duftwolke), `pinkeln` (in die Baugrube oder irgendwo auf der Wiese, nie im Lager rund ums Feuer; Bereich: `KW.PINKELVERBOT` in welt/bewohner.js), `baden` (zieht sich am Ufer aus, schwimmt eine Runde und tropft danach noch 5 Sekunden; Standard 1), `wohnwagen`, `wiese` |
 
 `dart` in den Vorlieben (Standard 1,5): Darten im Pavillon, immer nur eine Figur zur Zeit, 2 bis 4 Runden, dann ist jemand anderes dran; nach drei Würfen ruft sie „180!“, „9-Darter!“, „12-Darter!“, „Bullseye!“ oder „Robin Hood!“.
 

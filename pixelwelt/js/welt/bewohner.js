@@ -25,16 +25,24 @@
   };
 
   // Zielorte in der Welt
-  KW.zielFinden = function (welt, art) {
+  // Fester Stuhl: jede Figur hat ihren eigenen Campingstuhl am Feuer (besitzer in objekte.js).
+  // Figuren ohne eigenen Stuhl nehmen einen freien Stuhl, der niemandem gehört.
+  KW.stuhlFuer = function (welt, name) {
+    const eigen = welt.stuehle.find((s) => s.besitzer === name);
+    if (eigen) return eigen.belegt ? null : eigen;
+    const freie = welt.stuehle.filter((s) => !s.belegt && !s.besitzer);
+    return freie.length ? KW.pick(freie) : null;
+  };
+
+  KW.zielFinden = function (welt, art, name) {
     const frei = (p) => p && welt.wege.frei(p.x, p.y);
     const j = (n) => KW.rand(-n, n);
     let z = null;
     for (let versuch = 0; versuch < 12 && !frei(z); versuch++) {
       switch (art) {
         case 'stuhl': {
-          const freie = welt.stuehle.filter((s) => !s.belegt);
-          if (!freie.length) { art = 'feuer'; continue; }
-          const s = KW.pick(freie);
+          const s = KW.stuhlFuer(welt, name);
+          if (!s) { art = 'feuer'; continue; }
           const an = KW.stuhlZugang(s);
           return { x: an.x, y: an.y, dauer: KW.rand(10, 28), stuhl: s };
         }
@@ -218,9 +226,9 @@
     }
 
     pizzaEssenGehen() {
-      // nächsten freien Stuhl nehmen, zu dem ein Weg führt; sonst ans Feuer stellen
-      const freie = this.welt.stuehle.filter((s) => !s.belegt);
-      freie.sort((a, b) => Math.hypot(a.x - this.x, a.y - this.y) - Math.hypot(b.x - this.x, b.y - this.y));
+      // auf den eigenen Stuhl setzen, wenn ein Weg hinführt; sonst ans Feuer stellen
+      const s0 = KW.stuhlFuer(this.welt, this.def.name);
+      const freie = s0 ? [s0] : [];
       let ziel = null, pfad = null;
       for (const s of freie) {
         const an = KW.stuhlZugang(s);
@@ -273,7 +281,7 @@
       // Darten: immer nur einer an der Scheibe; ist sie besetzt, macht man etwas anderes
       let art = gewichtetWaehlen(this.vorlieben);
       if (art === 'dart' && (!this.welt.dart || this.welt.dart.belegt)) art = 'wiese';
-      const ziel = art === 'dart' ? { x: this.welt.dart.x, y: this.welt.dart.y, dart: true } : KW.zielFinden(this.welt, art);
+      const ziel = art === 'dart' ? { x: this.welt.dart.x, y: this.welt.dart.y, dart: true } : KW.zielFinden(this.welt, art, this.def.name);
       const pfad = this.wegZu(ziel.x, ziel.y);
       if (!pfad || !pfad.length) { this.timer = 1; return; }
       if (ziel.stuhl) ziel.stuhl.belegt = this;
