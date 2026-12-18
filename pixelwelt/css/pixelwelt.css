@@ -107,3 +107,28 @@ html, body {
     font-size: 28px;
   }
 }
+
+/* Wisch-Hinweis: graue, pulsierende Pfeile links und rechts (bis zum ersten Wischen) */
+.wisch-pfeil {
+  position: fixed;
+  top: 50%;
+  z-index: 4;
+  width: 0;
+  height: 0;
+  border-top: 26px solid transparent;
+  border-bottom: 26px solid transparent;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.4s, visibility 0.4s;
+  filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.6));
+}
+.wisch-pfeil.links { left: 10px; border-right: 30px solid #d0d0d0; }
+.wisch-pfeil.rechts { right: 10px; border-left: 30px solid #d0d0d0; }
+.wisch-pfeil.sichtbar { visibility: visible; animation: wisch-puls 1.4s ease-in-out infinite; }
+.wisch-pfeil.links.sichtbar { --weg: -6px; }
+.wisch-pfeil.rechts.sichtbar { --weg: 6px; }
+@keyframes wisch-puls {
+  0%, 100% { opacity: 0.55; transform: translate(0, -50%); }
+  50% { opacity: 1; transform: translate(var(--weg), -50%); }
+}
