@@ -139,6 +139,16 @@
     return z;
   }
 
+  // Hände hoch (Jubeln): Arme an den Seiten (Zeilen 9 bis 11) weg, dafür Arme
+  // neben dem Kopf nach oben (Zeilen 2 bis 7). Für die Geschenk-Animation.
+  function haendeHoch(zeilen) {
+    const z = zeilen.slice(), r = z[0].length - 1;
+    const setz = (i, x, c) => { z[i] = z[i].slice(0, x) + c + z[i].slice(x + 1); };
+    for (let i = 9; i <= 11; i++) for (const x of [0, r]) if ('Ss'.includes(z[i][x])) setz(i, x, '.');
+    for (let i = 2; i <= 7; i++) for (const x of [0, r]) if (z[i][x] === '.') setz(i, x, 'S');
+    return z;
+  }
+
   // Erzeugt alle Bilder eines Charakters.
   // Ergebnis: { vorne: { C|L|R: { stehen, gehen1, gehen2, sitzen } }, hinten: { stehen, ... } }
   KW.Bauplan = {
@@ -154,6 +164,10 @@
             : figur(def, kopfVorne(def, blick).slice(0, 8), ex.hosentraeger ? RUMPF_TRAEGER : RUMPF, BEINE[pose]);
           bilder.vorne[blick][pose] = KW.ausText(zeilen, Object.assign({}, pal, eigen && eigen.farben));
         }
+      }
+      if (!eigen) {
+        const z = figur(def, kopfVorne(def, 'C').slice(0, 8), ex.hosentraeger ? RUMPF_TRAEGER : RUMPF, BEINE.stehen);
+        bilder.jubeln = KW.ausText(haendeHoch(z), pal);
       }
       for (const pose of POSEN) {
         const zeilen = eigen && eigen.hinten ? eigen.hinten.concat(BEINE[pose])
