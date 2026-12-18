@@ -900,7 +900,16 @@
       const stuhl = { x: sx, y: sy, richtung, belegt: null, besitzer: BESITZER[i] };
       welt.stuehle.push(stuhl);
       // Stuhl mit Blick zum Feuer nach oben: Lehne verdeckt die Person -> danach malen
-      E.push(bildEntity(bild, sx, sy, 5, 8, richtung === 'hoch' ? sy + 1 : sy - 0.5));
+      // (bild/ax/ay austauschbar, versteckt: für den neuen Klappstuhl aus js/geschenk.js)
+      stuhl.entity = {
+        z: richtung === 'hoch' ? sy + 1 : sy - 0.5, bild, ax: 5, ay: 8, versteckt: false,
+        malen(ctx, t) {
+          if (this.versteckt) return;
+          ctx.drawImage(this.bild, Math.round(sx - this.ax), Math.round(sy - this.ay));
+          if (this.extra) this.extra(ctx, t, sx, sy);
+        },
+      };
+      E.push(stuhl.entity);
       hindernis(sx - 4, sy - 3, sx + 4, sy + 1);
     });
 

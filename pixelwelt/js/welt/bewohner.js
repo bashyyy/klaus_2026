@@ -206,6 +206,42 @@
       this.ziel = ziel; this.pfad = pfad; this.zustand = 'gehen';
     }
 
+    // Geschenk-Szene (js/geschenk.js): alles stehen und liegen lassen, zum eigenen Stuhl gehen.
+    // Dort angekommen wird fertig(this) aufgerufen; geschenk.js gibt die Figur mit
+    // geschenkEnde() wieder frei.
+    geschenkHolen(fertig) {
+      this.geschenk = true;
+      if (this.zustand === 'baden') { this.kleider = null; this.tropfen = 5; this.x = G.uferL(this.y) - 4; }
+      if (this.zustand === 'klo') this.y += 4;
+      this.palette = null; this.wurfPalette = null; this.pizza = null;
+      this.dartAufhoeren();
+      if (this.ziel && this.ziel.stuhl && this.ziel.stuhl.belegt === this) this.ziel.stuhl.belegt = null;
+      this.aufstehen();
+      const s = this.welt.stuehle.find((st) => st.besitzer === this.def.name) || this.welt.stuehle[0];
+      if (s.belegt && s.belegt !== this) s.belegt = null;
+      // neben den Stuhl stellen (nicht dahinter, sonst verdeckt ihn der große neue Stuhl)
+      let an = null, pfad = null;
+      for (const p of [{ x: s.x + 10, y: s.y + 2 }, { x: s.x - 10, y: s.y + 2 }, { x: s.x + 9, y: s.y - 3 }, KW.stuhlZugang(s)]) {
+        if (!this.welt.wege.frei(p.x, p.y)) continue;
+        pfad = this.wegZu(p.x, p.y);
+        if (pfad && pfad.length) { an = p; break; }
+      }
+      if (!an) an = KW.stuhlZugang(s);
+      this.ziel = { x: an.x, y: an.y, geschenkStuhl: s, fertig };
+      if (pfad && pfad.length) { this.pfad = pfad; this.zustand = 'gehen'; }
+      else { this.x = an.x; this.y = an.y; this.pfad = []; this.zustand = 'gehen'; }
+    }
+    geschenkEnde() {
+      const s = this.ziel && this.ziel.geschenkStuhl;
+      this.geschenk = false; this.jubelt = false;
+      if (s) { // gleich mal Probe sitzen
+        s.belegt = this; this.sitz = s;
+        this.x = s.x; this.y = s.y;
+        this.ansicht = s.richtung === 'hoch' ? 'hinten' : 'vorne'; this.blick = 'C';
+      }
+      this.zustand = 'warten'; this.timer = KW.rand(10, 16);
+    }
+
     pizzaHolen() {
       this.palette = null; this.wurfPalette = null; // Palette fallen lassen, Pizza geht vor
       if (!this.pizzaDienst.aktiv()) { this.pizza = null; return; } // Lieferant schon weg
@@ -293,6 +329,12 @@
 
     ankommen() {
       const z = this.ziel;
+      if (z.geschenkStuhl) {
+        this.zustand = 'geschenk';
+        this.schauen(z.geschenkStuhl);
+        z.fertig(this);
+        return;
+      }
       if (z.pizzaHolen) {
         this.schauen(z.blickZu);
         if (this.pizzaDienst.abgeholt()) {
@@ -363,7 +405,8 @@
 
     update(dt) {
       this.anim += dt;
-      if (this.pizza === 'gerufen' && (this.zustand === 'warten' || this.zustand === 'gehen' || this.zustand === 'dart')) this.pizzaHolen();
+      if (this.zustand === 'geschenk') { this.z = this.y; return; } // geschenk.js steuert
+      if (this.pizza === 'gerufen' && !this.geschenk && (this.zustand === 'warten' || this.zustand === 'gehen' || this.zustand === 'dart')) this.pizzaHolen();
       if (this.zustand === 'klo') {
         this.timer -= dt;
         if (this.timer <= 0) { // raus und Duftwolke
@@ -630,6 +673,7 @@
     }
 
     bild() {
+      if (this.jubelt && this.bilder.jubeln && !this.sitz) return this.bilder.jubeln;
       const pose = this.sitz ? 'sitzen' : this.zustand === 'gehen' ? GEHEN[Math.floor(this.anim * 8) % 4] : 'stehen';
       return this.ansicht === 'hinten' ? this.bilder.hinten[pose] : this.bilder.vorne[this.blick][pose];
     }
