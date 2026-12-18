@@ -314,11 +314,10 @@
           flug.t += dt / 0.9;
           if (pt > 0.35) k1p.jubelt = false;
           if (flug.t >= 1) {
-            // gelandet: liegt umgekippt im Gras
+            // gelandet: verschwindet in einer Staubwolke
             welt.entities.splice(welt.entities.indexOf(flug.ent), 1);
-            const n = flug.nach, alt = flug.bild;
-            welt.entities.push({ z: n.y, malen(ctx) { ctx.save(); ctx.translate(n.x, n.y - 3); ctx.rotate(Math.PI / 2); ctx.drawImage(alt, -5, -4); ctx.restore(); } });
-            for (let i = 0; i < 10; i++) KW.partikelNeu({ x: n.x + KW.rand(-4, 4), y: n.y, vx: KW.rand(-8, 8), vy: KW.rand(-10, -3), leben: KW.rand(0.4, 0.8), farbe: '#c9b089', alpha: 0.6, wachsen: 1 });
+            const n = flug.nach;
+            for (let i = 0; i < 18; i++) KW.partikelNeu({ x: n.x + KW.rand(-4, 4), y: n.y, vx: KW.rand(-8, 8), vy: KW.rand(-10, -3), leben: KW.rand(0.4, 0.8), farbe: '#c9b089', alpha: 0.6, wachsen: 1 });
             // neuer Klappstuhl: Plopp mit Lichtfunken
             const e = st.entity;
             e.bild = neu; e.ax = neu.width >> 1; e.ay = neu.height - 1; e.versteckt = false;
