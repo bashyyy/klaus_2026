@@ -238,3 +238,36 @@ h1 {
   .anleitung-tipp { animation: none; }
   .anleitung-karte { transition: none; }
 }
+
+/* Geschenk-Knopf nach dem Lösen: mittig, blinkt, im Stil der Pixelwelt-Knöpfe */
+.geschenk-knopf {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 50;
+  transform: translate(-50%, -50%);
+  padding: 20px 34px;
+  background: #1f3a5f;
+  color: #ffd54a;
+  border: 5px solid #ffd54a;
+  box-shadow: 8px 8px 0 rgba(0, 0, 0, .5), 0 0 0 6px #0d1b2a;
+  font: bold 30px/1.2 "Courier New", ui-monospace, monospace;
+  letter-spacing: 1px;
+  text-decoration: none;
+  white-space: nowrap;
+  animation: geschenk-auftritt .35s steps(4) both, geschenk-blinken 1s steps(1) .35s infinite;
+}
+.geschenk-knopf:hover,
+.geschenk-knopf:focus-visible { background: #2a4d7a; outline: none; }
+.geschenk-knopf:active { transform: translate(calc(-50% + 3px), calc(-50% + 3px)); box-shadow: 4px 4px 0 rgba(0, 0, 0, .5), 0 0 0 6px #0d1b2a; }
+@keyframes geschenk-auftritt {
+  from { transform: translate(-50%, -50%) scale(.2); }
+  to { transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes geschenk-blinken {
+  0% { background: #1f3a5f; color: #ffd54a; border-color: #ffd54a; }
+  50% { background: #ffd54a; color: #1f3a5f; border-color: #1f3a5f; }
+}
+@media (max-width: 420px) {
+  .geschenk-knopf { font-size: 24px; padding: 16px 24px; }
+}

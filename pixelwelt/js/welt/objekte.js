@@ -888,14 +888,16 @@
       welt.dart = { x: px - 7, y: py + 3, brett: { x: px, y: oben + 13 } }; // Spieler steht links davor, damit man die Scheibe sieht
     }
 
-    const STUHL_FARBEN = ['#2e86c1', '#c0392b', '#27ae60', '#8e44ad', '#f39c12', '#16a085'];
+    // Jede Figur hat ihren festen Stuhl (besitzer = Name der Figur), K1 sitzt auf Pink
+    const STUHL_FARBEN = ['#2e86c1', '#c0392b', '#e84393', '#8e44ad', '#f39c12', '#16a085'];
+    const BESITZER = ['M1', 'M2', 'K1', 'J1', 'J2', 'S1'];
     const winkel = [200, 245, 290, 335, 120, 60];
     winkel.forEach((w, i) => {
       const a = (w * Math.PI) / 180;
       const sx = Math.round(fx + Math.cos(a) * 17), sy = Math.round(fy + Math.sin(a) * 11);
       const richtung = Math.sin(a) > 0.3 ? 'hoch' : 'runter';
       const bild = malStuhl(STUHL_FARBEN[i], richtung);
-      const stuhl = { x: sx, y: sy, richtung, belegt: null };
+      const stuhl = { x: sx, y: sy, richtung, belegt: null, besitzer: BESITZER[i] };
       welt.stuehle.push(stuhl);
       // Stuhl mit Blick zum Feuer nach oben: Lehne verdeckt die Person -> danach malen
       E.push(bildEntity(bild, sx, sy, 5, 8, richtung === 'hoch' ? sy + 1 : sy - 0.5));

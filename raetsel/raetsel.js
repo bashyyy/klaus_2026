@@ -293,3 +293,24 @@
     if (e.key === 'Escape' && hinweise.classList.contains('offen')) hinweiseZeigen(false);
   });
 })();
+
+// Geschenk-Knopf: ein paar Sekunden nach dem Lösen erscheint in der Mitte ein
+// blinkender Knopf "Geschenk einlösen". Er lädt die Pixelwelt mit der
+// Geschenk-Animation (../?geschenk=1, siehe pixelwelt/js/geschenk.js).
+(function () {
+  'use strict';
+  var WARTEN_MS = 2500;
+  window.addEventListener('raetsel-geloest', function () {
+    setTimeout(function () {
+      if (document.querySelector('.geschenk-knopf')) return;
+      var a = document.createElement('a');
+      a.className = 'geschenk-knopf';
+      a.href = '../';
+      a.textContent = 'Geschenk einlösen';
+      a.addEventListener('click', function () {
+        try { sessionStorage.setItem('klaus-geschenk', '1'); } catch (e) { /* egal */ }
+      });
+      document.body.appendChild(a);
+    }, WARTEN_MS);
+  });
+})();
