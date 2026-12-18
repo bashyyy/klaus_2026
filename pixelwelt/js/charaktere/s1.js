@@ -8,4 +8,6 @@ KW.Charaktere.anmelden({
   extras: { schlank: true, gross: true, oberkoerperfrei: true, kurzeHose: true, raucht: true, kettenraucher: true, bier: '#6b3d14' },
   tempo: 16,
   vorlieben: { feuer: 2, stuhl: 3, wiese: 1 },
+  saetze: ['Dingsi-Dängsi'],
+  sprechen: { pause: [12, 28], dauer: 3 },
 });
